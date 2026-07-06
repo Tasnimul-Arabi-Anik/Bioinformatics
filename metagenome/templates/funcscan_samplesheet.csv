@@ -1,0 +1,4 @@
+sample,fasta
+sample_001_contigs,/absolute/path/to/sample_001.contigs.fa.gz
+sample_002_mag_001,/absolute/path/to/sample_002_MAG001.fa.gz
+

@@ -1,0 +1,5 @@
+policy_id	rule	status	notes
+DB_POLICY_001	Canonical database root is /mnt/storage/db	ACTIVE	Applies to WGS, metagenome, phage, and future workspaces.
+DB_POLICY_002	WGS workspace stores symlinks/manifests/config references, not duplicate large DBs	ACTIVE	03_databases/shared_db points to /mnt/storage/db.
+DB_POLICY_003	Register source/version/license/size/biological question before large downloads	ACTIVE	Update database_tool_registry.tsv.
+DB_POLICY_004	Do not replace working database versions silently	ACTIVE	Add new versioned directories and validate before retiring old versions.

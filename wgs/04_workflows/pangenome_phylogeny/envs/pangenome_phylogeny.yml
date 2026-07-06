@@ -1,0 +1,21 @@
+name: pangenome_phylogeny
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.11
+  - panaroo=1.6.*
+  - roary=3.13.*
+  - iqtree
+  - mafft
+  - biopython
+  - numpy
+  - matplotlib
+  - pillow
+  - r-base
+  - r-ape
+  - r-ggplot2
+  - r-tweedie
+  - r-glmmtmb
+

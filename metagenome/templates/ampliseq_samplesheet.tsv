@@ -1,0 +1,4 @@
+sample	fastq_1	fastq_2	run	control
+sample_001	/absolute/path/to/sample_001_R1.fastq.gz	/absolute/path/to/sample_001_R2.fastq.gz	run1	sample
+sample_002	/absolute/path/to/sample_002_R1.fastq.gz	/absolute/path/to/sample_002_R2.fastq.gz	run1	control
+

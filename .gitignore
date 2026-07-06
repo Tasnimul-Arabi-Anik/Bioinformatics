@@ -1,0 +1,165 @@
+# Bioinformatics control repo ignore rules.
+# This repo tracks reusable architecture, scripts, docs, manifests, and small
+# review summaries. It must not track biological data, databases, pipeline work
+# dirs, tool environments, or generated results.
+
+# Nested repositories stay independent unless deliberately added as submodules.
+phagegenomics/PhageFlow/
+wgs/04_workflows/PanResistome/
+wgs/bactopia/
+
+# Raw inputs, samplesheets, results, logs, and workflow state.
+**/00_raw/
+**/02_samplesheets/
+**/07_results/
+**/10_logs/
+**/logs/
+**/work/
+**/.nextflow/
+**/.nextflow.log*
+**/04_workflows/
+!metagenome/05_configs/
+!wgs/05_configs/
+
+# Keep validation command stubs, not run products.
+**/06_runs/**
+!**/06_runs/
+!**/06_runs/_validation/
+!**/06_runs/_validation/commands/
+!**/06_runs/_validation/commands/*.sh
+
+# Generated reports are local by default; allow only compact readiness Markdown.
+**/08_reports/**
+!metagenome/08_reports/
+!metagenome/08_reports/workspace_consolidation/
+!metagenome/08_reports/workspace_consolidation/*.md
+!wgs/08_reports/
+!wgs/08_reports/workspace_readiness/
+!wgs/08_reports/workspace_readiness/*.md
+
+# Database trees are external; keep only small inventory docs.
+**/03_databases/*
+!**/03_databases/README.md
+!**/03_databases/external_database_inventory.tsv
+
+# Project-specific metadata is local by default. Track reusable capability
+# registries and validation/reproduction planning manifests only.
+metagenome/01_metadata/*
+!metagenome/01_metadata/_workspace_capabilities/
+!metagenome/01_metadata/_workspace_capabilities/**
+!metagenome/01_metadata/_shared_databases/
+!metagenome/01_metadata/_shared_databases/**
+!metagenome/01_metadata/_mag_biological_validation/
+!metagenome/01_metadata/_mag_biological_validation/**
+!metagenome/01_metadata/_paper_reproduction/
+metagenome/01_metadata/_paper_reproduction/**
+!metagenome/01_metadata/_paper_reproduction/paper_reproduction_manifest.tsv
+!metagenome/01_metadata/_publication_reproduction/
+metagenome/01_metadata/_publication_reproduction/**
+!metagenome/01_metadata/_publication_reproduction/publication_reproduction_registry.tsv
+!metagenome/01_metadata/_publication_reproduction/compact_shortread_candidate_screen_20260705.tsv
+!metagenome/01_metadata/_publication_reproduction/next_candidate_screen_20260705.tsv
+!metagenome/01_metadata/_real_manuscript_screening/
+!metagenome/01_metadata/_real_manuscript_screening/**
+!metagenome/01_metadata/_wgs_research/
+!metagenome/01_metadata/_wgs_research/**
+
+wgs/01_metadata/*
+!wgs/01_metadata/_workspace_capabilities/
+!wgs/01_metadata/_workspace_capabilities/**
+!wgs/01_metadata/_shared_databases/
+!wgs/01_metadata/_shared_databases/**
+!wgs/01_metadata/_wgs_research/
+!wgs/01_metadata/_wgs_research/**
+
+# Tool and conda environments.
+**/tool-envs/
+**/*-env/
+**/phageflow-env/
+**/conda_pkgs/
+**/envs/
+**/.snakemake/
+phagegenomics/public_examples/
+phagegenomics/bin/
+metagenome/tmp/
+
+# Keep the small reusable WGS pangenome/phylogeny route in Git. Generic
+# workflow caches, cloned pipelines, and environments remain ignored.
+!wgs/04_workflows/
+wgs/04_workflows/*
+!wgs/04_workflows/pangenome_phylogeny/
+!wgs/04_workflows/pangenome_phylogeny/docs/
+!wgs/04_workflows/pangenome_phylogeny/docs/*.md
+!wgs/04_workflows/pangenome_phylogeny/envs/
+!wgs/04_workflows/pangenome_phylogeny/envs/*.yml
+!wgs/04_workflows/pangenome_phylogeny/scripts/
+!wgs/04_workflows/pangenome_phylogeny/scripts/*.py
+!wgs/04_workflows/pangenome_phylogeny/scripts/*.sh
+!wgs/04_workflows/pangenome_phylogeny/scripts/*.R
+!wgs/04_workflows/pangenome_phylogeny/templates/
+!wgs/04_workflows/pangenome_phylogeny/templates/*.tsv
+
+# Python and editor/build artifacts.
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.DS_Store
+Thumbs.db
+
+# Large or generated bioinformatics artifacts.
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.sam
+*.cram
+*.bai
+*.crai
+*.vcf
+*.vcf.gz
+*.bcf
+*.fa
+*.fna
+*.fasta
+*.faa
+*.ffn
+*.gff
+*.gff3
+*.gbk
+*.gbff
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.gz
+*.bz2
+*.xz
+*.7z
+*.sqlite
+*.sqlite3
+*.db
+*.dmnd
+*.k2d
+*.h5
+*.hdf5
+*.so
+*.so.*
+*.html
+*.png
+*.jpg
+*.jpeg
+*.pdf
+*.svg
+
+# Local secrets or deployment files.
+.env
+.env.*
+*.pem
+*.key
+*.crt
+id_rsa*
+id_ed25519*

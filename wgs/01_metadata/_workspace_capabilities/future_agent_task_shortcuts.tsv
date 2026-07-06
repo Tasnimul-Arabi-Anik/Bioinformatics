@@ -1,0 +1,18 @@
+task	first_file_to_read	command	decision_rule
+Check workspace readiness	docs/future_agent_quickstart.md	python3 09_scripts/03_audit_wgs_workspace.py --json	Run before downloads or new helper scripts.
+Choose analysis route	01_metadata/_workspace_capabilities/wgs_biological_question_matrix.tsv	column -t -s $'\t' 01_metadata/_workspace_capabilities/wgs_biological_question_matrix.tsv | less -S	Pick the route from the biological question.
+Check database/tool availability	01_metadata/_workspace_capabilities/database_tool_registry.tsv	column -t -s $'\t' 01_metadata/_workspace_capabilities/database_tool_registry.tsv | less -S	Use /mnt/storage/db assets or registered local candidates first.
+Create project folders	docs/future_agent_runbook.md	bash 09_scripts/01_init_workspace.sh --project <project>	Do this before samplesheets.
+Generate WGS samplesheets	templates/master_metadata.csv	python3 09_scripts/02_make_wgs_samplesheets.py --metadata 01_metadata/<project>/master_metadata.csv --project <project> --force	Requires filled master metadata.
+Run contig route	docs/future_agent_runbook.md	bash 09_scripts/run_wgs_contigs_standard.sh --project <project> --assemblies 02_samplesheets/<project>/wgs_assemblies.tsv --outdir 07_results/<project>/bactopia_contigs/run_001	Use when assemblies already exist.
+Run read route	docs/future_agent_runbook.md	bash 09_scripts/run_wgs_reads_standard.sh --project <project> --samples 02_samplesheets/<project>/bactopia_samples.fofn --outdir 07_results/<project>/bactopia_reads/run_001	Use for isolate paired reads with a Bactopia-compatible FOFN.
+Run assembly/annotation validation	docs/command_index.md	bash 06_runs/_validation/commands/20_bacass_test.sh	Run official test before real bacass work.
+Run reference mapping validation	docs/command_index.md	bash 06_runs/_validation/commands/31_bactmap_compat_test.sh	Use compatibility test because the pinned official bactmap test FASTA URL is missing.
+Run cohort SNP/phylogeny validation	docs/command_index.md	bash 06_runs/_validation/commands/40_bactopia_snippy_cohort_test.sh	Uses the bounded Bactopia Snippy fixture; technical cohort validation only, not outbreak biology.
+Assert route output	docs/future_agent_runbook.md	python3 09_scripts/04_assert_wgs_run_outputs.py --route <route> --result-dir <result_dir>	Do before interpretation.
+Generate manuscript assets	docs/manuscript_reporting_checklist.md	python3 09_scripts/05_generate_wgs_manuscript_assets.py --force	Use existing assertions and matrices before writing custom figures or manuscript summaries.
+Audit accessory-genome routes	docs/analysis_routes.md	python3 09_scripts/06_audit_wgs_accessory_routes.py --json	Run before plasmid, prophage, mobile-element, defense, CRISPR, virulence, or pangenome work.
+Run pangenome/phylogeny figures	docs/pangenome_phylogeny_pipeline.md	bash 09_scripts/run_pangenome_phylogeny.sh --project <project> --gff-dir <gff_dir> --metadata <FetchM_metadata>	Use for same-species GFF cohorts when Panaroo pangenome, IQ-TREE core/core-SNP phylogenies, and FetchM/FetchM2-labeled figures are needed.
+Validate DefenseFinder route	docs/analysis_routes.md	bash 06_runs/_validation/commands/51_defensefinder_route_validation.sh --force	Use only when WGS_Q014 defense-system analysis is selected; writes model cache under /mnt/storage/db and technical validation reports.
+Validate CRISPR MinCED route	docs/analysis_routes.md	bash 06_runs/_validation/commands/52_crispr_minced_validation.sh --force	Use only when WGS_Q015 array/spacer extraction is selected; no database is required for this bounded route.
+Update shared DB	docs/shared_database_update_runbook.md	NA	Document source/version/license/size before download.

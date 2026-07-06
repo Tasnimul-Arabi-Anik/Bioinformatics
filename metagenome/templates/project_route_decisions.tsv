@@ -1,0 +1,6 @@
+route	enabled	priority	input_type	biological_question	primary_pipeline	version	profile	first_run_scope	required_inputs	database_or_reference	decision_status	blocking_reason	notes
+shotgun_taxonomy	no	10	shotgun		"nf-core/taxprofiler"	2.0.0	docker	pilot	paired FASTQ plus database sheet	Kraken2/Bracken or MetaPhlAn decision required	needs_decision		First shotgun route for real projects.
+shotgun_mag	no	20	shotgun		"nf-core/mag"	5.4.2	docker	pilot	paired FASTQ and suitable depth	MAG database/reference decisions required	needs_decision		Use only when assembly/binning question is justified.
+amplicon	no	30	amplicon		"nf-core/ampliseq"	2.17.0	docker	pilot	FASTQ plus marker/primer/reference decision	Marker-specific taxonomy reference required	needs_decision		Use for 16S/ITS/18S/CO1 and similar amplicons.
+functional_screening	no	40	assembly_or_bins		"nf-core/funcscan"	3.0.0	docker	pilot	contigs or bins	AMR/BGC/AMP database decision required	needs_decision		Use only for selected functional questions.
+longread_support	no	50	longread_or_hybrid		selected route	TBD	docker	pilot	long-read or hybrid metadata	Long-read route/reference decision required	deferred		Route depends on project input and question.

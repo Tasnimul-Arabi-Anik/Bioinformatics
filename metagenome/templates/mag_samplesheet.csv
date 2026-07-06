@@ -1,0 +1,4 @@
+sample,group,short_reads_1,short_reads_2,long_reads,short_reads_platform,long_reads_platform
+sample_001,control,/absolute/path/to/sample_001_R1.fastq.gz,/absolute/path/to/sample_001_R2.fastq.gz,,ILLUMINA,
+sample_002,treatment,/absolute/path/to/sample_002_R1.fastq.gz,/absolute/path/to/sample_002_R2.fastq.gz,/absolute/path/to/sample_002_nanopore.fastq.gz,ILLUMINA,OXFORD_NANOPORE
+

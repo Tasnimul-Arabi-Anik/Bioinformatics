@@ -1,0 +1,5 @@
+sample,run_accession,instrument_platform,fastq_1,fastq_2,fasta
+sample_001,sample_001_run1,ILLUMINA,/absolute/path/to/sample_001_R1.fastq.gz,/absolute/path/to/sample_001_R2.fastq.gz,
+sample_002,sample_002_run1,OXFORD_NANOPORE,/absolute/path/to/sample_002.fastq.gz,,
+sample_003,sample_003_contigs,ILLUMINA,,,/absolute/path/to/sample_003.contigs.fa.gz
+

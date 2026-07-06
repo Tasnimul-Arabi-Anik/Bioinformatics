@@ -1,0 +1,18 @@
+section	item	status	evidence_path	notes
+study_design	biological_question	needs_decision	01_metadata/<project>/project_route_decisions.tsv	State the biological question before selecting tools.
+study_design	sample_groups	needs_decision	01_metadata/<project>/master_metadata.csv	Do not infer groups from accession names alone.
+study_design	reporting_standard_choice	needs_decision	docs/manuscript_reporting_checklist.md	Choose STORMS, STREAMS, MIxS/MIMARKS/MIMS/MIMAG, or a journal-specific checklist as applicable; record not-applicable items.
+metadata	required_columns	planned	01_metadata/<project>/master_metadata.csv	Run 09_scripts/05_project_readiness_audit.py.
+metadata	mixs_contextual_metadata	needs_decision	01_metadata/<project>/master_metadata.csv	Record MIxS package/checklist, host/environment/body-site fields, location/time, covariates, and missing-data rationale where applicable.
+metadata	controls_and_batches	needs_decision	01_metadata/<project>/master_metadata.csv	Classify biological controls, negative controls, mock communities, extraction/PCR blanks, sequencing lane/run, extraction batch, and library batch.
+inputs	raw_data_locations	needs_decision	00_raw/<project>/ or external absolute paths	Prefer symlinks or absolute paths over duplicate large files; record public accessions when available.
+taxonomy	database_version	needs_decision	01_metadata/<project>/database_decision_manifest.tsv	Record database release/build, source URL, expected size, required input, interpreted output, license/reuse, checksum when available, and limitations.
+taxonomy	taxprofiler_command	planned	06_runs/<project>/commands/10_taxprofiler_pilot.sh	Use a small pilot before expanding classifiers.
+amplicon	primer_pair	needs_decision	01_metadata/<project>/project_route_decisions.tsv	Primer pair must match marker and reference; record primer-removal state, marker region, and classifier compatibility.
+mag	assembly_binning_justification	deferred	01_metadata/<project>/project_route_decisions.tsv	MAG recovery needs sufficient depth and quality; record MIMAG-relevant quality, taxonomy, and proxy-metric limits before claims.
+functional	functional_database_choice	deferred	01_metadata/<project>/database_decision_manifest.tsv	Functional interpretation depends on input type, database scope, version, thresholds, and assembly or bin quality.
+provenance	commands_and_logs	planned	06_runs/<project>/	Record exact commands, workflow versions, configs, containers, logs, traces, and output paths.
+provenance	data_code_protocol_availability	needs_decision	08_reports/project_readiness/<project>/	Record read accessions, deposited assemblies/MAGs/tables, custom code availability, protocol references, and sensitive-data restrictions.
+reporting	multiqc_and_pipeline_reports	planned	08_reports/	Collect final reports after successful runs.
+reporting	claim_traceability	needs_decision	08_reports/project_readiness/<project>/	Each manuscript-style statement must trace to metadata, command, output table, database version, and limitation evidence.
+reporting	limitations	needs_decision	08_reports/project_readiness/<project>/	Document warnings, biological limitations, negative or ambiguous results, and non-comparable legacy references.

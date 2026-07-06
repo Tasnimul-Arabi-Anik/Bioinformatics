@@ -1,0 +1,7 @@
+tool,db_name,db_params,db_type,db_path
+kraken2,kraken2_standard_YYYYMMDD,--quick,short,/home/ai-pc/Work/Bioinformatics/metagenome/03_databases/kraken2/standard_YYYYMMDD
+bracken,bracken_standard_YYYYMMDD,;-r 150,short,/home/ai-pc/Work/Bioinformatics/metagenome/03_databases/bracken/standard_YYYYMMDD
+metaphlan,metaphlan_YYYYMM,,short,/home/ai-pc/Work/Bioinformatics/metagenome/03_databases/metaphlan/metaphlan_YYYYMM
+kaiju,kaiju_nr_YYYYMMDD,,short,/home/ai-pc/Work/Bioinformatics/metagenome/03_databases/kaiju/nr_YYYYMMDD
+centrifuge,centrifuge_nt_YYYYMMDD,,short,/home/ai-pc/Work/Bioinformatics/metagenome/03_databases/centrifuge/nt_YYYYMMDD
+

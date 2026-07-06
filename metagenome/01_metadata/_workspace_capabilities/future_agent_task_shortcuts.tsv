@@ -1,0 +1,15 @@
+task	first_file_to_read	command	decision_rule
+Choose next practical step	docs/future_agent_quickstart.md	python3 09_scripts/40_audit_future_agent_readiness.py --json	If no real project or named validation exists, refresh audits rather than download more.
+Check comprehensive readiness	docs/future_agent_quickstart.md	python3 09_scripts/33_audit_comprehensive_workspace_readiness.py --json	Use before changing goals or adding tools.
+Check shared databases	docs/shared_database_update_runbook.md	python3 09_scripts/28_audit_shared_databases.py --json	Use before downloading or moving databases.
+Check pipeline/tool readiness	docs/command_index.md	python3 09_scripts/30_audit_pipeline_tool_readiness.py --json	Use before rerunning or adding pipeline tools.
+Create project blueprint	docs/real_project_blueprint.md	python3 09_scripts/23_create_project_blueprint.py --project <project>	Do this before real project samplesheets.
+Audit project blueprint	docs/real_project_blueprint.md	python3 09_scripts/24_audit_project_blueprint.py --project <project>	Treat FAIL as blocking and WARN as a decision gate.
+Audit project readiness	docs/project_readiness.md	python3 09_scripts/05_project_readiness_audit.py --project <project>	Run before real pipeline launches.
+Generate samplesheets	docs/project_readiness.md	python3 09_scripts/05_project_readiness_audit.py --project <project> --write-samplesheets	Only after metadata and route decisions are ready.
+Run taxprofiler	docs/analysis_routes.md	bash 09_scripts/run_taxprofiler.sh --samplesheet <sheet> --databases <db_sheet> --outdir <outdir>	First shotgun route for real projects is usually a bounded taxprofiler pilot.
+Run MAG	docs/mag_biological_validation_goal.md	bash 09_scripts/run_mag.sh --samplesheet <sheet> --outdir <outdir>	Use only when assembly/binning is biologically justified.
+Run ampliseq	docs/analysis_routes.md	bash 09_scripts/run_ampliseq.sh --samplesheet <sheet> --metadata <metadata> --outdir <outdir>	Requires marker, primer, and reference decisions.
+Run funcscan	docs/analysis_routes.md	bash 09_scripts/run_funcscan.sh --input <sheet> --outdir <outdir>	Requires interpretable functional question and database decision.
+MAG candidate audit	docs/mag_biological_validation_goal.md	python3 09_scripts/16_mag_candidate_audit.py --json	Use before downloading public MAG validation data.
+Publication registry audit	docs/ten_publication_reproduction_goal.md	python3 09_scripts/11_publication_reproduction_registry.py --json	Use before adding publication reproduction records.

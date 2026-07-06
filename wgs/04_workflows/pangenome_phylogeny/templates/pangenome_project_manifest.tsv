@@ -1,0 +1,8 @@
+field	value	note
+project		example: delftia_tsuruhatensis_26
+gff_dir		Directory containing same-species GFF/GFF3 files generated with one annotation method.
+metadata		FetchM/FetchM2 ncbi_clean.csv, ncbi_dataset_updated.tsv, or project metadata TSV.
+mode	panaroo	panaroo is primary; use panaroo_roary only if Roary is installed and comparison is needed.
+threads	24	Adjust for the workstation load.
+database_root	/mnt/storage/db	No pangenome database required; keep shared database convention for other WGS routes.
+

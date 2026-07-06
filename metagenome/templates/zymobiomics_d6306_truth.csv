@@ -1,0 +1,11 @@
+standard,source_product,organism,ncbi_taxid,expected_rank,expected_genomic_dna_percent,expected_detection,notes
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Listeria monocytogenes,1639,species,12,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Pseudomonas aeruginosa,287,species,12,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Bacillus subtilis,1423,species,12,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Escherichia coli,562,species,12,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Salmonella enterica,28901,species,12,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Lactobacillus fermentum,1613,species,12,true,NCBI Taxonomy currently resolves this synonym to Limosilactobacillus fermentum
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Enterococcus faecalis,1351,species,12,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Staphylococcus aureus,1280,species,12,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Saccharomyces cerevisiae,4932,species,2,true,Zymo theoretical composition based on genomic DNA
+ZymoBIOMICS D6306,ZymoBIOMICS Microbial Community DNA Standard,Cryptococcus neoformans,5207,species,2,true,Zymo theoretical composition based on genomic DNA
