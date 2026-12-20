@@ -2,7 +2,7 @@
 
 import json
 
-from chat import LOCAL_MODELS, operator
+from chat import LOCAL_MODELS, private_owner, Question, enqueue
 from core import (
     AREAS,
     CACHE,
@@ -22,7 +22,7 @@ from publishing import document_bytes
 from fastapi import APIRouter, Depends, Response
 from inspection import format_of
 from pydantic import Field
-from study_cards import approved_note, published
+from study_cards import approved_note, published, GENERAL, STATS
 from tables import file_info, table
 
 router = APIRouter()
@@ -30,6 +30,7 @@ router = APIRouter()
 
 class Proposal(Payload):
     card: int
+    category: str = ""
     files: list[str] = Field(min_length=1, max_length=24)
     fields: list[str] = Field(default_factory=list, max_length=12)
     instructions: str = Field(default="", max_length=1500)
@@ -51,17 +52,23 @@ def get_run(db, task, rid, lock=False):
     return row
 
 
-def list_runs(db, task):
-    return db.execute(
-        """select r.*, c.state as assistant_state,c.answer as assistant_answer from study_runs r
-        left join conversations c on c.id=r.assistant and c.task=r.task where r.task=%s order by r.id desc""",
-        (task,),
+def list_runs(db, t, user):
+    rows = db.execute(
+        """select r.*,c.state as assistant_state,c.answer as assistant_answer,c.model as assistant_model from study_runs r
+        left join conversations c on c.id=r.assistant and c.task=r.task
+        and (c.model!='codex' or (c.author=%s and %s))
+        where r.task=%s order by r.id desc""",
+        (user["id"], private_owner(db, t, user), t["id"]),
     ).fetchall()
+    for row in rows:
+        if not row["assistant_state"]:
+            row["assistant"] = None
+    return rows
 
 
 @router.get("/runs/{task}")
-def history(t=Depends(access), db=Depends(database)):
-    return list_runs(db, t["id"])
+def history(t=Depends(access), db=Depends(database), user=Depends(current)):
+    return list_runs(db, t, user)
 
 
 @router.get("/reports/{task}/{rid}")
@@ -92,8 +99,9 @@ def word_report(
         doc.add_paragraph(run["report"][section])
     if run["assistant"]:
         answer = db.execute(
-            "select answer from conversations where id=%s and task=%s and state='done'",
-            (run["assistant"], t["id"]),
+            """select answer from conversations where id=%s and task=%s and state='done'
+            and (model!='codex' or (author=%s and %s))""",
+            (run["assistant"], t["id"], user["id"], private_owner(db, t, user)),
         ).fetchone()
         if answer:
             doc.add_heading("Assistant interpretation for review", 1)
@@ -124,10 +132,10 @@ def word_report(
     )
 
 
-def check_model(user, t, model):
+def check_model(db, user, t, model):
     if model == "codex":
         require(
-            operator(user) and t["permission"] == "owner",
+            private_owner(db, t, user),
             "Codex requires the connected owner",
         )
     else:
@@ -142,9 +150,29 @@ def propose(
     cards = published(db, data.card)
     require(cards, "Card retired or guidance unavailable", 409)
     card = cards[0]
-    check_model(user, t, data.model)
-    require(data.profile in AREAS, "Invalid assistant area", 422)
-    profile = card["area"] if card["area"] in AREAS else data.profile
+    check_model(db, user, t, data.model)
+    category = data.category or card["category"]
+    require(
+        category in (card["area"], card["category"]),
+        "Card is outside this analysis",
+        422,
+    )
+    require(
+        data.model != "codex" or category not in (GENERAL, STATS),
+        "Choose local Qwen for this analysis",
+        422,
+    )
+    require(
+        data.profile in AREAS
+        or (category in (GENERAL, STATS) and data.profile == category),
+        "Invalid assistant area",
+        422,
+    )
+    profile = (
+        category
+        if category in (GENERAL, STATS)
+        else (card["area"] if card["area"] in AREAS else data.profile)
+    )
     require(
         len(set(data.files)) == len(data.files)
         and card["minimum"] <= len(data.files) <= card["maximum"],
@@ -199,6 +227,7 @@ def propose(
     guide = approved_note(db, profile) if data.use_session else None
     plan = dict(
         card=card,
+        category=category,
         references=data.references,
         files=files,
         fields=data.fields,
@@ -217,12 +246,33 @@ def propose(
     return r
 
 
+class Approval(Payload):
+    consultation: Question | None = None
+
+
 @router.post("/runs/{task}/{rid}/approve")
-def approve(rid: int, t=Depends(edit), user=Depends(current), db=Depends(database)):
+def approve(
+    rid: int,
+    data: Approval,
+    t=Depends(edit),
+    user=Depends(current),
+    db=Depends(database),
+):
     r = get_run(db, t["id"], rid, True)
     require(r["state"] == "proposed", "Plan is no longer awaiting approval", 409)
     require(published(db, r["card"]), "Card retired or guidance unavailable", 409)
-    check_model(user, t, r["plan"]["model"])
+    if data.consultation:
+        q = data.consultation
+        require(
+            q.plan_id == rid
+            and q.study is None
+            and q.evidence is None
+            and not q.section,
+            "Review this plan only",
+            422,
+        )
+        check_model(db, user, t, q.model)
+        enqueue(q, t, user, db, commit=False)
     db.execute("select id from accounts where id=%s for update", (user["id"],))
     n = db.execute(
         "select count(*) n from study_runs where approved_by=%s and state in ('queued','running')",
@@ -236,6 +286,8 @@ def approve(rid: int, t=Depends(edit), user=Depends(current), db=Depends(databas
     audit(db, user["id"], f"Approved run #{rid}", t["id"])
     db.commit()
     CACHE.rpush("compute-wake", "1")
+    if data.consultation:
+        CACHE.rpush("wake", "1")
     return {"ok": True}
 
 

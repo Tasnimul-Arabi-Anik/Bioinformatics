@@ -125,7 +125,7 @@ function DraftEditor(p: Panel) {
           </button>
         )}
       </div>
-      {p.draft && (
+      {p.draft && (!p.draft.section || p.draft.section === p.section) && (
         <div className="callout">
           <b>Suggested draft · review before insertion</b>
           <p className="preserve">{p.draft.answer}</p>

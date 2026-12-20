@@ -1,37 +1,28 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
-  Activity,
   Archive,
-  Bell,
-  BookOpen,
-  ChartNoAxesCombined,
-  ListChecks,
   ArrowRight,
-  Database,
-  ClipboardList,
-  CloudUpload,
-  FilePenLine,
-  Files,
+  ChevronDown,
   Folder,
   FolderPlus,
-  HardDrive,
-  Images,
-  LayoutDashboard,
+  FolderOpen,
+  Settings2,
   LogOut,
   MessageCircle,
+  MessageSquareText,
   MessagesSquare,
-  PanelLeft,
-  PanelRight,
-  Plus,
-  Settings2,
   ShieldCheck,
-  Users,
   X,
+  Plus,
+  ArrowLeft,
+  Ellipsis,
+  Check,
+  ChevronRight,
 } from "lucide-react";
 import { Assistant, FeedbackForm } from "./chat";
 import { Login, Brand, Admin, Settings } from "./account";
-import { StudyLibrary, Jobs, Reports, Steps } from "./studies";
+import { StudyLibrary, Jobs, Reports, Areas } from "./studies";
 import { Upload, Figures, Outputs } from "./results";
 import { Manuscript, Reviews, References, Package } from "./writing";
 import {
@@ -46,34 +37,38 @@ import {
   values,
 } from "@/lib/workspace";
 
-const nav: [string, typeof Folder][] = [
-  ["Dashboard", LayoutDashboard],
-  ["My Projects", Folder],
-  ["Shared Projects", Users],
-  ["Data & Samples", CloudUpload],
-  ["Analysis Library", ChartNoAxesCombined],
-  ["Running Jobs", ListChecks],
-  ["Results", Files],
-  ["Figures", Images],
-  ["Research Reports", FilePenLine],
-  ["References", BookOpen],
-  ["Reviewer Comments", MessagesSquare],
-  ["AI Assistant", MessageCircle],
-  ["Settings", Settings2],
-  ["Administration", ShieldCheck],
+const steps = [
+  "Upload Data",
+  "Select Analysis",
+  "Select Card",
+  "Run Analysis",
+  "Outputs & Figures",
+  "Manuscript",
 ];
-const common = [
-  "Dashboard",
-  "My Projects",
-  "Shared Projects",
-  "AI Assistant",
-  "Analysis Library",
-  "Settings",
-  "Administration",
-];
+const destinations: Record<string, string> = {
+  "Data & Samples": "1",
+  "Analysis Library": "3",
+  "Running Jobs": "4",
+  Results: "5",
+  Figures: "figures",
+  "Research Reports": "6",
+  "Reviewer Comments": "review",
+  References: "references",
+};
+const extra: Record<string, number> = {
+  figures: 5,
+  history: 5,
+  references: 6,
+  editor: 6,
+};
 const empty = { files: [], members: [], records: [], transfers: [], runs: [] };
 const fresh: Flow = { selected: [], instructions: "" };
-
+function navigate(location: string) {
+  window.location.hash = location;
+}
+function route() {
+  return window.location.hash.slice(1).split("/");
+}
 function TaskSettings({
   task,
   members,
@@ -85,7 +80,7 @@ function TaskSettings({
 }) {
   return (
     <details className="box">
-      <summary>Project settings and sharing</summary>
+      <summary>Task settings and sharing</summary>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -94,13 +89,13 @@ function TaskSettings({
           act(
             "projects/" + task.id,
             { ...f, archived: !!f.archived },
-            "Project updated",
+            "Task updated",
           );
         }}
       >
         <div className="grid2">
           <label>
-            Project name
+            Task name
             <input required name="title" defaultValue={task.title} />
           </label>
           <label>
@@ -115,12 +110,17 @@ function TaskSettings({
               name="archived"
               defaultChecked={task.archived}
             />{" "}
-            Archive project
+            Archive task
           </label>
-          <button>Update project</button>
+          <button>Update task</button>
         </div>
       </form>
       <h4>Share with a registered user</h4>
+      <p>
+        Members will see local chat, saved sections and run instructions.
+        Sharing turns off original Codex sessions and hides their private
+        replies.
+      </p>
       <form
         className="row"
         onSubmit={async (e) => {
@@ -168,207 +168,394 @@ function TaskSettings({
   );
 }
 
-export function Workspace() {
-  const [flow, setFlow] = useState<Flow>(fresh);
-  const change = (patch: Partial<Flow>) =>
-    setFlow((old) => ({ ...old, ...patch }));
-  const [data, setData] = useState<Item | null>(),
-    [lib, library] = useState<Item>(),
-    [info, admin] = useState<Item>({}),
-    [content, update] = useState<Item>(empty);
-  const [id, pick] = useState(""),
-    [tab, select] = useState("Dashboard"),
-    [area, profile] = useState("Metagenomics"),
-    [section, setSection] = useState("Results"),
-    [evidence, setEvidence] = useState("");
-  const [draft, setDraft] = useState<Item | null>(null),
-    [prompt, write] = useState(""),
-    [assistant, show] = useState(true),
-    [navOpen, toggle] = useState(true),
-    [modal, create] = useState(false),
-    [events, bell] = useState(false);
-  const [feedback, feedbackOpen] = useState(false);
-  const [notice, say] = useState(""),
-    [failed, fail] = useState(""),
-    [filter, search] = useState("");
-  const requested = useRef(""),
-    seq = useRef(0),
-    timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  function tell(msg: any) {
-    say(msg?.message || String(msg));
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => say(""), 6000);
-  }
-  function expire() {
-    seq.current++;
-    setFlow(fresh);
-    feedbackOpen(false);
-    requested.current = "";
-    setData(null);
-    library(undefined);
-    admin({});
-    update(empty);
-    pick("");
-    select("Dashboard");
-    create(false);
-    write("");
-    setDraft(null);
-    setEvidence("");
-    bell(false);
-    say("");
-    search("");
-  }
-  useEffect(() => {
-    window.addEventListener("expired", expire);
-    document.documentElement.dataset.size =
-      localStorage.getItem("bio-text-size") || "normal";
-    load(true);
-    return () => window.removeEventListener("expired", expire);
-  }, []);
-  async function load(initial = false, wanted?: string) {
-    if (wanted !== undefined) requested.current = wanted;
-    const n = ++seq.current;
-    try {
-      const d = await request("projects");
-      const next =
-        d.tasks.find((t: Item) => t.id === requested.current) ||
-        d.tasks.find((t: Item) => !t.archived) ||
-        d.tasks[0];
-      const [l, c, a] = await Promise.all([
-        request("library"),
-        next ? request("projects/" + next.id) : empty,
-        d.user.role === "administrator" ? request("admin") : {},
-      ]);
-      if (n !== seq.current) return;
-      if (initial) {
-        show(d.user.preferences.assistant !== false && innerWidth >= 1100);
-        toggle(innerWidth >= 800);
-      }
-      if (next?.id !== id) {
-        setFlow(fresh);
-        setEvidence("");
-        setDraft(null);
-        write("");
-        setSection("Results");
-      }
-      requested.current = next?.id || "";
-      pick(requested.current);
-      setData(d);
-      library(l);
-      admin(a);
-      update(c);
-      fail("");
-    } catch (e: any) {
-      if (n === seq.current) {
-        if (initial) fail(e.message);
-        else tell(e);
-      }
-    }
-  }
-  const act: Action = async (path, body, msg) => {
-    try {
-      const result = await request(path, body);
-      await load(false, path === "projects" ? result.id : undefined);
-      if (msg) tell(msg);
-      return result ?? true;
-    } catch (e) {
-      tell(e);
-      return null;
-    }
-  };
-  const pending = content.runs.some(
-    (r: Item) =>
-      ["queued", "running"].includes(r.state) ||
-      ["queued", "running"].includes(r.assistant_state),
-  );
-  useEffect(() => {
-    if (!pending || !id) return;
-    let active = true;
-    const timer = setInterval(async () => {
-      try {
-        const rows = await request("runs/" + id);
-        if (!active) return;
-        if (
-          rows.some(
-            (r: Item) =>
-              r.state === "completed" &&
-              !content.runs.some(
-                (old: Item) => old.id === r.id && old.state === "completed",
-              ),
-          )
-        )
-          await load();
-        else update((old) => ({ ...old, runs: rows }));
-      } catch (e) {
-        if (active) tell(e);
-      }
-    }, 2000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [id, pending, content.runs]);
-  if (data === null) return <Login done={() => load(true)} />;
-  if (!data || !lib)
-    return (
-      <main className="login">
-        <div>
-          <Brand />
-          <p>{failed || "Opening workspace…"}</p>
-          {failed && <button onClick={() => load(true)}>Retry</button>}
-        </div>
-      </main>
-    );
-  const { user, tasks, stats } = data,
-    task = tasks.find((t: Item) => t.id === id) || {},
-    owned = task.permission === "owner",
-    canEdit =
-      !!id &&
-      user.role !== "reviewer" &&
-      task.permission !== "commenter" &&
-      !task.archived;
-  const records = content.records as Item[],
-    refs = latest(records, "reference"),
-    outputs = latest(records, "output");
-  function go(v: string) {
-    if (
-      [
-        "Administration",
-        "Running Jobs",
-        "Results",
-        "Research Reports",
-        "Figures",
-      ].includes(v)
+function TaskList({ data, all }: { data: Item; all: boolean }) {
+  const [filter, set] = useState("");
+  const [group, choose] = useState("All tasks");
+  const tasks = data.tasks
+    .filter((t: Item) =>
+      all
+        ? (t.title + " " + t.folder)
+            .toLowerCase()
+            .includes(filter.toLowerCase()) &&
+          (group === "All tasks" ||
+            (group === "Archived"
+              ? t.archived
+              : !t.archived &&
+                (group === "My tasks") === (t.permission === "owner")))
+        : !t.archived,
     )
-      load();
-    select(v);
-    search("");
-    bell(false);
-    if (innerWidth < 800) toggle(false);
-    if (v === "AI Assistant") show(true);
-    else if (innerWidth < 1100) show(false);
-  }
-  function switchTask(v: string) {
-    if (v !== id) load(false, v);
-  }
+    .slice(0, all ? undefined : 4);
+  return (
+    <>
+      {all && (
+        <div className="row between">
+          <input
+            className="grow"
+            type="search"
+            aria-label="Search tasks"
+            placeholder="Search by task or folder"
+            value={filter}
+            onChange={(e) => set(e.target.value)}
+          />
+          <select
+            aria-label="Task filter"
+            value={group}
+            onChange={(e) => choose(e.target.value)}
+          >
+            {["All tasks", "My tasks", "Shared with me", "Archived"].map(
+              (x) => (
+                <option key={x}>{x}</option>
+              ),
+            )}
+          </select>
+        </div>
+      )}
+      {(tasks.length > 0 || all) && (
+        <section className="taskList box">
+          <div className="row between">
+            <h3>{all ? "Tasks · " + tasks.length : "Recent tasks"}</h3>
+            {!all && (
+              <button className="link" onClick={() => navigate("explore")}>
+                View all <ArrowRight />
+              </button>
+            )}
+          </div>
+          {tasks.map((t: Item) => {
+            const n =
+              data.stats.find((x: Item) => x.task === t.id)?.outputs || 0;
+            return (
+              <button
+                className="line plain"
+                key={t.id}
+                onClick={() => navigate("task/" + t.id)}
+              >
+                {t.archived ? <Archive /> : <Folder />}
+                <div className="grow">
+                  <strong>{t.title}</strong>
+                  <small>
+                    {t.folder ? t.folder + " · " : ""}
+                    {t.archived
+                      ? "Archived"
+                      : t.permission === "owner"
+                        ? "My task"
+                        : "Shared with me"}{" "}
+                    · {date(t.updated)}
+                  </small>
+                </div>
+                <span className={n ? "tag" : "muted"}>
+                  {n ? n + " output" + (n === 1 ? "" : "s") : "In progress"}
+                </span>
+                <ChevronRight />
+              </button>
+            );
+          })}
+          {!tasks.length && (
+            <p>No matching tasks. Try another search or create a task.</p>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+function Home({ data, explore }: { data: Item; explore: boolean }) {
+  const create = data.user.role !== "reviewer";
+  return (
+    <main className="home stack">
+      {explore ? (
+        <div className="row between">
+          <h1>Explore Tasks</h1>
+          {create && (
+            <button className="primary" onClick={() => navigate("create")}>
+              <Plus /> Create Task
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="hero">
+            <small className="eyebrow">Bioinformatics workspace</small>
+            <h1>What would you like to do?</h1>
+          </div>
+          <div className="choices">
+            {create && (
+              <button onClick={() => navigate("create")}>
+                <FolderPlus />
+                <strong>Create Task</strong>
+                <span>Upload files and start an analysis.</span>
+                <ArrowRight />
+              </button>
+            )}
+            <button onClick={() => navigate("explore")}>
+              <FolderOpen />
+              <strong>Explore Tasks</strong>
+              <span>Resume work, view results or add reviewer comments.</span>
+              <ArrowRight />
+            </button>
+          </div>
+        </>
+      )}
+      <TaskList key={String(explore)} data={data} all={explore} />
+    </main>
+  );
+}
+
+function CreateTask({ act }: { act: Action }) {
+  const [busy, set] = useState(false);
+  return (
+    <main className="narrow stack">
+      <button className="link" onClick={() => navigate("")}>
+        <ArrowLeft /> Home
+      </button>
+      <form
+        className="box stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          set(true);
+          const result = await act("projects", values(e.currentTarget));
+          if (result) navigate("task/" + result.id + "/1");
+          else set(false);
+        }}
+      >
+        <h1>Create Task</h1>
+        <p>Only you can access this task until you share it.</p>
+        <label>
+          Task name
+          <input
+            name="title"
+            maxLength={140}
+            required
+            autoFocus
+            placeholder="Give your study a name"
+          />
+        </label>
+        <label>
+          Folder (optional)
+          <input name="folder" maxLength={64} />
+        </label>
+        <button disabled={busy} className="primary">
+          Continue to upload <ArrowRight />
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function fromRun(r: Item): Flow {
+  return {
+    category: r.plan.category || r.plan.card.category,
+    selected: r.plan.files.map((f: Item) => f.id),
+    instructions: r.plan.instructions,
+    card: r.card,
+    focus: r.id,
+    fields: r.plan.fields,
+  };
+}
+
+function Task({
+  data,
+  lib,
+  info,
+  content,
+  task,
+  sub,
+  act,
+  refresh,
+  tell,
+}: {
+  data: Item;
+  lib: Item;
+  info: Item;
+  content: Item;
+  task: Item;
+  sub: string;
+  act: Action;
+  refresh: () => Promise<void>;
+  tell: (v: any) => void;
+}) {
+  const id = task.id,
+    user = data.user,
+    runs: Item[] = content.runs;
+  const last = runs[0],
+    v = content.view;
+  const savedStep =
+    v?.step || (last ? (last.state === "completed" ? 5 : 4) : 1);
+  const step =
+    extra[sub] ||
+    (Number(sub) >= 1 && Number(sub) <= 6 ? Number(sub) : savedStep);
+  const personal = !id,
+    review = sub === "review",
+    manage = sub === "manage";
+  const [flow, update] = useState<Flow>(() =>
+    v
+      ? {
+          selected: v.selected.filter((k: string) =>
+            content.files.some((f: Item) => f.id === k),
+          ),
+          instructions: v.instructions,
+          category: v.category,
+          fields: v.fields,
+          card: v.card || undefined,
+          focus: v.focus || undefined,
+          review: v.review || undefined,
+          previous: runs.find((r) => r.id === v.parent),
+        }
+      : last
+        ? fromRun(last)
+        : fresh,
+  );
+  const [area, chooseArea] = useState<string>(
+    v?.profile || last?.plan.profile || lib.areas[1],
+  );
+  const [chosen, selectModel] = useState<string>(
+    v?.model || last?.assistant_model || last?.plan.model || "",
+  );
+  const [evidence, setEvidence] = useState(""),
+    [section, setSection] = useState("Results"),
+    [draft, setDraft] = useState<Item | null>(null),
+    [prompt, write] = useState(""),
+    [chat, show] = useState(false);
+  const privateSession =
+    task.permission === "owner" &&
+    !content.members.length &&
+    !task.archived &&
+    lib.connections.some((c: Item) => c.area === area && c.ready) &&
+    (lib.areas.includes(flow.category) ||
+      flow.category === "Comparative Genomics");
+  const models: Item[] = lib.models.filter(
+    (m: Item) =>
+      personal || m.id === lib.model || (privateSession && m.id === "codex"),
+  );
+  const model =
+    models.find((m) => m.id === chosen)?.id ||
+    models.find(
+      (m) => m.online && m.id === (privateSession ? "codex" : lib.model),
+    )?.id ||
+    lib.model;
+  const focused = runs.find((r) => r.id === flow.focus);
+  const canEdit =
+    !!id &&
+    user.role !== "reviewer" &&
+    task.permission !== "commenter" &&
+    !task.archived;
+  const outputs = latest(content.records, "output");
+  const inlineChat =
+    !!id && !review && !manage && !task.archived && [4, 6].includes(step);
+  const queued = useRef(Promise.resolve());
+  const flushView = useRef<() => void>(() => {});
+  const view = JSON.stringify({
+    step,
+    profile: area,
+    model,
+    category: flow.category || "",
+    fields: flow.fields || [],
+    selected: flow.selected,
+    card: flow.card,
+    focus: flow.focus,
+    parent: flow.previous?.id,
+    review: flow.review,
+    instructions: flow.instructions,
+  });
+  useEffect(() => {
+    if (!id || review || manage) return;
+    let pending = true;
+    const save = () => {
+      if (!pending) return;
+      pending = false;
+      queued.current = queued.current
+        .then(() => request("projects/" + id + "/view", JSON.parse(view)))
+        .catch(tell);
+    };
+    flushView.current = save;
+    const timer = setTimeout(save, 250);
+    window.addEventListener("pagehide", save);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [id, view, review, manage]);
+  useEffect(() => {
+    const flush = () => flushView.current();
+    window.addEventListener("hashchange", flush);
+    return () => {
+      window.removeEventListener("hashchange", flush);
+      flush();
+    };
+  }, []);
+  useEffect(() => {
+    const center = () =>
+      document
+        .querySelector(".steps [aria-current]")
+        ?.scrollIntoView({ block: "nearest", inline: "center" });
+    window.addEventListener("resize", center);
+    return () => window.removeEventListener("resize", center);
+  }, []);
+  useEffect(() => {
+    if (id && !sub) history.replaceState(null, "", "#task/" + id + "/" + step);
+    show(false);
+    window.scrollTo(0, 0);
+    document
+      .querySelector(".steps [aria-current]")
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [sub, id]);
   function choose(a: string) {
-    profile(a);
+    chooseArea(a);
     write("");
+    setEvidence("");
+    setDraft(null);
+  }
+  function change(patch: Partial<Flow>) {
+    if ("selected" in patch && !patch.previous) {
+      patch = {
+        focus: undefined,
+        review: undefined,
+        category: undefined,
+        fields: [],
+        instructions: "",
+        ...patch,
+      };
+      setEvidence("");
+      setDraft(null);
+      selectModel("");
+    }
+    if (patch.focus && patch.focus !== flow.focus) {
+      const r = runs.find((r) => r.id === patch.focus);
+      if (r) {
+        choose(r.plan.profile);
+        selectModel(r.assistant_model || r.plan.model);
+        update({ ...fromRun(r), ...patch });
+        return;
+      }
+    }
+    update((old) => ({ ...old, ...patch }));
+  }
+  function go(v: string) {
+    if (v === "Administration") {
+      navigate("admin");
+      return;
+    }
+    let target = destinations[v] || String(steps.indexOf(v) + 1);
+    if (target === "3" && !flow.category && v !== "Analysis Library")
+      target = "2";
+    navigate("task/" + id + "/" + target);
   }
   const p: Panel = {
     flow,
     change,
-    resetFlow: () => setFlow(fresh),
-    refresh: () => load(),
+    resetFlow: () => update(fresh),
+    model,
+    selectModel,
+    models,
+    refresh,
     choose,
     lib,
-    runs: content.runs,
+    runs,
     transfers: content.transfers,
-    newProject: () => create(true),
+    newProject: () => navigate("create"),
     task,
     user,
     area,
-    records,
+    records: content.records,
     files: content.files,
     sections: lib.sections,
     canEdit,
@@ -376,451 +563,410 @@ export function Workspace() {
     go,
     showError: tell,
     outputs,
-    refs,
+    refs: latest(content.records, "reference"),
     evidence,
     setEvidence,
     section,
     setSection,
-    draft,
+    draft: draft?.model === "codex" && !privateSession ? null : draft,
     setDraft,
     openChat: (q) => {
       write(q);
       show(true);
+      setTimeout(
+        () =>
+          document.querySelector<HTMLTextAreaElement>(".ask textarea")?.focus(),
+        100,
+      );
     },
   };
-  const active = tasks.filter((t: Item) => !t.archived);
-  const list = (
-    tab === "Dashboard"
-      ? active.slice(0, 5)
-      : tasks.filter(
-          (t: Item) => (tab === "My Projects") === (t.permission === "owner"),
-        )
-  ).filter((t: Item) =>
-    (t.title + " " + t.folder).toLowerCase().includes(filter.toLowerCase()),
+  const assistant = (
+    <Assistant
+      key={area + String(privateSession)}
+      {...p}
+      write={write}
+      prompt={prompt}
+      tab={step === 6 ? "Research Reports" : ""}
+      hide={() => (personal ? navigate("") : show(false))}
+      embedded={inlineChat}
+    />
   );
-  const newButton = user.role !== "reviewer" && (
-    <button className="primary" onClick={() => create(true)}>
-      <Plus /> New Analysis
-    </button>
-  );
-  const eventList = (
-    <div className="box">
-      <h3>
-        <Activity /> Recent activity
-      </h3>
-      {data.events.slice(0, 8).map((e: Item) => (
-        <div key={e.id} className="line row">
-          <span className="dot" />
-          <div className="grow">
-            {e.action}
-            <small>
-              {e.name} · {tasks.find((t: Item) => t.id === e.task)?.title}
-            </small>
-          </div>
-          <small>{date(e.created)}</small>
-        </div>
-      ))}
-      {!data.events.length && <p>Changes to your projects will appear here.</p>}
-    </div>
-  );
-  const taskList = (
-    <>
-      {tab === "Dashboard" && (
-        <div className="startStudy">
-          <div className="row between">
-            <div>
-              <small className="eyebrow">Analysis workspace</small>
-              <h2>{id ? "Continue your study" : "Start with your data"}</h2>
-            </div>
-            <Database size={30} />
-          </div>
-          <p>
-            {id
-              ? task.title +
-                " · " +
-                content.files.length +
-                " input files · " +
-                content.runs.length +
-                " plans and runs"
-              : "Upload sequence files or tables, choose a study, and review the plan before it runs."}
-          </p>
-          <div className="row">
-            {!id ? (
-              newButton
-            ) : (
-              <button className="primary" onClick={() => go("Data & Samples")}>
-                <CloudUpload /> Add data
-              </button>
-            )}
-            <button onClick={() => go("Analysis Library")}>
-              Browse analyses <ArrowRight />
-            </button>
-            {!!content.runs.length && (
-              <button onClick={() => go("Running Jobs")}>View runs</button>
-            )}
-          </div>
-        </div>
-      )}
-      {tab === "Dashboard" ? (
-        <div className="metrics">
-          {[
-            [active.length, "Active projects", ClipboardList],
-            [
-              tasks.filter((t: Item) => t.permission !== "owner").length,
-              "Shared projects",
-              Users,
-            ],
-            [
-              stats.reduce((n: number, s: Item) => n + s.outputs, 0),
-              "Saved results",
-              ChartNoAxesCombined,
-            ],
-          ].map(([n, label, Icon]: any) => (
-            <div className="box" key={label}>
-              <Icon />
-              <div>
-                <strong>{n}</strong>
-                <small>{label}</small>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <input
-          placeholder="Search projects and folders"
-          value={filter}
-          onChange={(e) => search(e.target.value)}
-        />
-      )}
-      <div className="box tasks">
-        <div className="row between">
-          <h3>{tab === "Dashboard" ? "Recent projects" : tab}</h3>
-          {tab === "Dashboard" ? (
-            <button className="link" onClick={() => go("My Projects")}>
-              View all
-            </button>
-          ) : (
-            tab === "My Projects" && newButton
-          )}
-        </div>
-        {list.map((t: Item) => {
-          const n = stats.find((x: Item) => x.task === t.id)?.outputs || 0;
-          return (
-            <button
-              key={t.id}
-              className={"line plain " + (id === t.id ? "chosen" : "")}
-              onClick={() => {
-                switchTask(t.id);
-                if (tab === "Dashboard")
-                  go(
-                    t.permission === "owner"
-                      ? "My Projects"
-                      : "Shared Projects",
-                  );
-              }}
-            >
-              {t.archived ? <Archive /> : <Folder />}
-              <div className="grow">
-                <strong>{t.title}</strong>
-                <small>
-                  {t.folder || "Unfiled"} ·{" "}
-                  {t.archived ? "Archived" : t.permission} · {date(t.updated)}
-                </small>
-              </div>
-              <div className="progress">
-                <small>
-                  {n} saved result{n === 1 ? "" : "s"}
-                </small>
-              </div>
-            </button>
-          );
-        })}
-        {!list.length && (
-          <div className="empty">
-            <FolderPlus size={30} />
-            <h3>
-              {tab === "Shared Projects"
-                ? "No shared projects"
-                : "No projects here yet"}
-            </h3>
-            <p>
-              {tab === "Shared Projects"
-                ? "Projects shared with your account appear here."
-                : "Start a private project to upload samples and choose an analysis."}
-            </p>
-          </div>
+  if (personal) return <main className="privateChat">{assistant}</main>;
+  const available = [
+    true,
+    !!flow.selected.length,
+    !!flow.category,
+    !!focused,
+    !!outputs.length || runs.some((r) => r.state !== "proposed"),
+    !!outputs.length || !!content.records.length,
+  ];
+  const completed = [
+    !!flow.selected.length,
+    !!flow.category,
+    !!flow.card,
+    focused?.state === "completed",
+    !!outputs.length,
+    content.records.some((r: Item) => r.kind === "section"),
+  ];
+  const pathname = "task/" + id + "/";
+  return (
+    <main className="studio">
+      <div className="row taskTitle">
+        <button
+          className="icon"
+          title="Explore Tasks"
+          aria-label="Explore Tasks"
+          onClick={() => navigate("explore")}
+        >
+          <ArrowLeft />
+        </button>
+        <strong className="grow">{task.title}</strong>
+        {task.archived && <span className="tag">Archived</span>}
+        <button className="plain" onClick={() => go("Reviewer Comments")}>
+          <MessagesSquare /> Reviewer Comments
+        </button>
+        {task.permission === "owner" && (
+          <button
+            className="icon"
+            aria-label="Task settings"
+            title="Task settings"
+            onClick={() => navigate(pathname + "manage")}
+          >
+            <Ellipsis />
+          </button>
         )}
       </div>
-      {tab === "Dashboard"
-        ? eventList
-        : owned &&
-          tab === "My Projects" && (
-            <TaskSettings task={task} act={act} members={content.members} />
-          )}
-    </>
-  );
-  return (
-    <div
-      className={
-        "shell " +
-        (tab === "AI Assistant" ? "fullchat " : "") +
-        (navOpen ? "navopen " : "") +
-        (assistant ? "chatopen" : "")
-      }
-    >
-      <header>
-        <button
-          className="icon"
-          aria-label="Toggle navigation"
-          onClick={() => toggle(!navOpen)}
-        >
-          <PanelLeft />
-        </button>
-        <Brand />
-        <select
-          aria-label="Current project"
-          value={id}
-          onChange={(e) => switchTask(e.target.value)}
-        >
-          {!id && <option value="">Choose project</option>}
-          {tasks.map((t: Item) => (
-            <option key={t.id} value={t.id}>
-              {t.title}
-            </option>
-          ))}
-        </select>
-        <div className="spacer" />
-        <button className="plain storage" onClick={() => go("Settings")}>
-          <HardDrive />
-          <div>
-            <small>
-              {bytes(data.used)} / {bytes(user.quota)}
-            </small>
-            <progress value={data.used} max={user.quota || 1} />
-          </div>
-        </button>
-        <button
-          className="icon"
-          onClick={() => bell(!events)}
-          aria-label="Notifications"
-        >
-          <Bell />
-        </button>
-        <button
-          className="avatar"
-          aria-label="Account"
-          onClick={() => go("Settings")}
-        >
-          {user.name[0].toUpperCase()}
-        </button>
-        <button
-          className="icon"
-          aria-label="Toggle assistant"
-          onClick={() => {
-            if (tab === "AI Assistant") go("Dashboard");
-            show(!assistant);
-          }}
-        >
-          <PanelRight />
-        </button>
-      </header>
-      {events && <div className="events">{eventList}</div>}
-      {navOpen && (
-        <>
-          <div className="shade" onClick={() => toggle(false)} />
-          <nav>
-            {newButton}
-            {nav.map(([name, Icon], i) =>
-              name === "Administration" &&
-              user.role !== "administrator" ? null : (
-                <div key={name}>
-                  {[0, 3, 7, 12].includes(i) && (
-                    <small className="navLabel">
-                      {
-                        (
-                          {
-                            0: "Workspace",
-                            3: "Research",
-                            7: "Research outputs",
-                            12: "Account",
-                          } as Item
-                        )[i]
-                      }
-                    </small>
-                  )}
-                  <button
-                    className={name === tab ? "selected" : ""}
-                    onClick={() => go(name)}
-                  >
-                    <Icon />
-                    {name}
-                    {name === "Running Jobs" && pending && (
-                      <span className="dot" />
-                    )}
-                  </button>
-                </div>
-              ),
+      <div className="steps" role="navigation" aria-label="Analysis steps">
+        {steps.map((label, i) => (
+          <button
+            key={label}
+            disabled={!available[i]}
+            aria-current={
+              !review && !manage && step === i + 1 ? "step" : undefined
+            }
+            onClick={() => go(label)}
+          >
+            <span>{i + 1}</span>
+            {label}
+            {completed[i] && <Check />}
+          </button>
+        ))}
+      </div>
+      <div className={"contentGrid" + (inlineChat ? " paired" : "")}>
+        <section key={sub} className="stack stage">
+          <div className="row between">
+            <h1>
+              {review
+                ? "Reviewer Comments"
+                : manage
+                  ? "Task settings"
+                  : steps[step - 1]}
+            </h1>
+            {review || manage ? (
+              <button onClick={() => navigate(pathname + savedStep)}>
+                Back to task
+              </button>
+            ) : step === 6 ? (
+              <Package task={task} />
+            ) : (
+              step === 4 && (
+                <button
+                  className="link"
+                  onClick={() => navigate(pathname + "history")}
+                >
+                  Run history
+                </button>
+              )
             )}
-            <button onClick={() => feedbackOpen(true)}>
-              <MessagesSquare /> Feedback
-            </button>
-            <button
-              className="exit"
-              onClick={async () => {
-                await request("auth/logout", {});
-                expire();
-              }}
-            >
-              <LogOut /> Sign out
-            </button>
-          </nav>
-        </>
-      )}
-      <main className="center" key={tab + id}>
-        <div className="inner" key={id + "-" + tab}>
-          <div className="row between heading">
-            <div>
-              <small className="eyebrow">{task.title || "Workspace"}</small>
-              <h1>{tab}</h1>
-            </div>
-            {id &&
-              [
-                "Results",
-                "Figures",
-                "Research Reports",
-                "Reviewer Comments",
-                "References",
-              ].includes(tab) && <Package task={task} />}
           </div>
-          {["Data & Samples", "Analysis Library", "Running Jobs"].includes(
-            tab,
-          ) && <Steps p={p} tab={tab} />}
-          {task.archived && (
-            <div className="warn">
-              This project is archived. Restore it in My Projects to edit.
-            </div>
-          )}
-          {!id && !common.includes(tab) ? (
-            <div className="box empty">
-              <h3>Select a project to continue</h3>
-              {newButton}
-            </div>
-          ) : ["Dashboard", "My Projects", "Shared Projects"].includes(tab) ? (
-            taskList
-          ) : tab === "Settings" ? (
-            <Settings user={user} act={act} lib={lib} used={data.used} />
-          ) : tab === "Administration" ? (
-            <Admin info={info} act={act} areas={lib.areas} />
-          ) : tab === "Data & Samples" ? (
-            <Upload {...p} imports={info.imports || []} />
-          ) : tab === "Analysis Library" ? (
-            <StudyLibrary {...p} />
-          ) : tab === "Running Jobs" ? (
-            <Jobs {...p} />
-          ) : tab === "Results" ? (
-            <Outputs {...p} />
-          ) : tab === "Figures" ? (
-            <Figures {...p} />
-          ) : tab === "Research Reports" ? (
-            <>
-              {" "}
-              <Reports {...p} /> <h2>Report editor</h2>
-              <Manuscript {...p} />
-            </>
-          ) : tab === "References" ? (
-            <References {...p} />
-          ) : tab === "Reviewer Comments" ? (
+          {manage ? (
+            task.permission === "owner" && (
+              <TaskSettings task={task} act={act} members={content.members} />
+            )
+          ) : review ? (
             <Reviews {...p} />
-          ) : null}
+          ) : step === 1 ? (
+            <Upload {...p} imports={info.imports || []} />
+          ) : step === 2 ? (
+            <Areas {...p} />
+          ) : step === 3 ? (
+            <StudyLibrary {...p} />
+          ) : step === 4 ? (
+            <Jobs {...p} />
+          ) : step === 5 ? (
+            <>
+              <div className="subtabs">
+                {[
+                  ["5", "Outputs"],
+                  ["figures", "Figures"],
+                  ["history", "Run History"],
+                ].map(([s, label]) => (
+                  <button
+                    key={s}
+                    className={sub === s ? "selected" : ""}
+                    onClick={() => navigate(pathname + s)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {sub === "figures" ? (
+                <Figures {...p} />
+              ) : sub === "history" ? (
+                <Jobs {...p} history />
+              ) : (
+                <Outputs {...p} />
+              )}
+              {!!outputs.length && (
+                <button
+                  className="primary next"
+                  onClick={() => go("Manuscript")}
+                >
+                  Continue to manuscript <ArrowRight />
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="subtabs">
+                <button
+                  className={sub === "references" ? "" : "selected"}
+                  onClick={() => go("Manuscript")}
+                >
+                  Draft & edit
+                </button>
+                <button
+                  className={sub === "references" ? "selected" : ""}
+                  onClick={() => go("References")}
+                >
+                  References
+                </button>
+              </div>
+              {sub === "references" ? (
+                <References {...p} />
+              ) : (
+                <>
+                  <Reports {...p} />
+                  <h2>Section editor</h2>
+                  <Manuscript {...p} />
+                </>
+              )}
+            </>
+          )}
+        </section>
+        {inlineChat
+          ? assistant
+          : chat && <div className="sideChat">{assistant}</div>}
+      </div>
+    </main>
+  );
+}
+
+export function Workspace() {
+  const [state, set] = useState<Item | null>(),
+    [path, move] = useState<string[]>([]),
+    [notice, say] = useState(""),
+    [feedback, feedbackOpen] = useState(false),
+    [menu, toggle] = useState(false),
+    [error, fail] = useState("");
+  const seq = useRef(0),
+    timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function tell(message: any) {
+    say(message?.message || String(message));
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => say(""), 6000);
+  }
+  function expire() {
+    seq.current++;
+    set(null);
+    toggle(false);
+    feedbackOpen(false);
+    say("");
+  }
+  async function load() {
+    const n = ++seq.current;
+    const [page, key] = route(),
+      id = page === "task" ? key : "";
+    try {
+      const data = await request("projects");
+      const task = data.tasks.find((t: Item) => t.id === id);
+      const [lib, info, content] = await Promise.all([
+        request("library"),
+        data.user.role === "administrator" ? request("admin") : {},
+        task ? request("projects/" + id) : empty,
+      ]);
+      if (n !== seq.current) return;
+      if (id && !task) {
+        navigate("explore");
+        tell("Task unavailable. Check your access.");
+      }
+      set({ data, lib, info, content, task: task || {}, id: id || "" });
+      fail("");
+      move(route());
+    } catch (e: any) {
+      if (n === seq.current) {
+        fail(e.message);
+        tell(e);
+      }
+    }
+  }
+  useEffect(() => {
+    document.documentElement.dataset.size =
+      localStorage.getItem("bio-text-size") || "normal";
+    function sync() {
+      toggle(false);
+      move(route());
+      window.scrollTo(0, 0);
+      load();
+    }
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("expired", expire);
+    load();
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("expired", expire);
+    };
+  }, []);
+  const pending = state?.content.runs.some((r: Item) =>
+    [r.state, r.assistant_state].some((s) => ["queued", "running"].includes(s)),
+  );
+  useEffect(() => {
+    if (!pending) return;
+    const t = setInterval(load, 2400);
+    return () => clearInterval(t);
+  }, [pending]);
+  const act: Action = async (path, body, msg) => {
+    try {
+      const result = await request(path, body);
+      await load();
+      if (msg) tell(msg);
+      return result ?? true;
+    } catch (e) {
+      tell(e);
+      return null;
+    }
+  };
+  if (state === null) return <Login done={() => load()} />;
+  if (!state)
+    return (
+      <main className="login">
+        <div>
+          <Brand />
+          <p>{error || "Opening workspace…"}</p>
+          {error && <button onClick={() => load()}>Retry</button>}
         </div>
       </main>
-      {(assistant || tab === "AI Assistant") && (
-        <Assistant
-          key={id + area}
-          {...p}
-          lib={lib}
-          tab={tab}
-          choose={choose}
-          write={write}
-          prompt={prompt}
-          hide={() => {
-            if (tab === "AI Assistant") go("Dashboard");
-            show(false);
-          }}
-        />
+    );
+  const { data, lib, info, task, content, id } = state,
+    user = data.user;
+  const [page, key, sub] = path;
+  return (
+    <div className="workspace">
+      <div className="topbar">
+        <div className="row">
+          <button
+            className="plain"
+            onClick={() => navigate("")}
+            aria-label="Home"
+          >
+            <Brand />
+          </button>
+          <div className="grow" />
+          <button className="plain" onClick={() => feedbackOpen(true)}>
+            <MessageSquareText /> Feedback
+          </button>
+          <button
+            className="account"
+            aria-label="Account"
+            aria-expanded={menu}
+            onClick={() => toggle(!menu)}
+          >
+            <span>{user.name[0].toUpperCase()}</span>
+            <b>{user.name}</b>
+            <ChevronDown />
+          </button>
+          {menu && (
+            <>
+              <button
+                className="dismiss"
+                aria-label="Close menu"
+                onClick={() => toggle(false)}
+              />
+              <div
+                className="profileMenu box stack"
+                onClick={() => toggle(false)}
+              >
+                <small>
+                  {user.email} · {bytes(data.used)} used
+                </small>
+                <button onClick={() => navigate("chat")}>
+                  <MessageCircle /> Private chat
+                </button>
+                <button onClick={() => navigate("settings")}>
+                  <Settings2 /> Settings
+                </button>
+                {user.role === "administrator" && (
+                  <button onClick={() => navigate("admin")}>
+                    <ShieldCheck /> Administration
+                  </button>
+                )}
+                <button
+                  onClick={async () => {
+                    await request("auth/logout", {});
+                    expire();
+                    history.replaceState(null, "", window.location.pathname);
+                  }}
+                >
+                  <LogOut /> Sign out
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      {page === "task" || page === "chat" ? (
+        (page === "chat" ? !id : !!task.id && key === id) ? (
+          <Task
+            key={id + user.id}
+            data={data}
+            task={task}
+            content={content}
+            lib={lib}
+            info={info}
+            sub={sub || ""}
+            act={act}
+            refresh={load}
+            tell={tell}
+          />
+        ) : (
+          <main className="narrow">
+            <p>{error || "Opening task…"}</p>
+          </main>
+        )
+      ) : page === "create" ? (
+        <CreateTask act={act} />
+      ) : page === "settings" || page === "admin" ? (
+        <main className="inner">
+          <h1>{page === "settings" ? "Settings" : "Administration"}</h1>
+          {page === "admin" ? (
+            user.role === "administrator" && (
+              <Admin info={info} act={act} areas={lib.areas} />
+            )
+          ) : (
+            <Settings user={user} act={act} lib={lib} used={data.used} />
+          )}
+        </main>
+      ) : (
+        <Home data={data} explore={page === "explore"} />
       )}
       {feedback && (
         <FeedbackForm close={() => feedbackOpen(false)} notify={tell} />
       )}
       {notice && (
         <button className="toast" role="alert" onClick={() => say("")}>
-          {notice} <X />
+          {notice}
+          <X />
         </button>
-      )}
-      {modal && (
-        <div
-          className="overlay"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") create(false);
-          }}
-        >
-          <form
-            className="box stack"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                await act(
-                  "projects",
-                  values(e.currentTarget),
-                  "Private project created",
-                )
-              ) {
-                create(false);
-                go("Data & Samples");
-              }
-            }}
-          >
-            <div className="row between">
-              <h2>New analysis</h2>
-              <button
-                type="button"
-                className="icon"
-                aria-label="Cancel"
-                onClick={() => create(false)}
-              >
-                <X />
-              </button>
-            </div>
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => {
-                  create(false);
-                  setFlow(fresh);
-                  go("Data & Samples");
-                }}
-              >
-                Use current project · {task.title}
-              </button>
-            )}
-            <label>
-              Project name
-              <input
-                name="title"
-                maxLength={140}
-                required
-                autoFocus
-                placeholder="Study title"
-              />
-            </label>
-            <label>
-              Folder (optional)
-              <input name="folder" maxLength={64} />
-            </label>
-            <p>Only you can access this project until you share it.</p>
-            <button className="primary">Create project</button>
-          </form>
-        </div>
       )}
     </div>
   );

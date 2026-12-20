@@ -1005,9 +1005,6 @@ nav button {
   nav {
     width: min(92vw, 284px);
   }
-  .assistant:not(.fullchat .assistant) {
-    width: min(420px, 100vw);
-  }
 }
 
 .startStudy {

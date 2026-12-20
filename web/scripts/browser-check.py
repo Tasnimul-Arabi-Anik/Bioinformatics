@@ -36,7 +36,13 @@ def run():
             page.locator('[name="' + name + '"]').first.fill(text)
 
         def tab(name):
-            page.locator("nav").get_by_role("button", name=name, exact=True).click()
+            if name == "Administration":
+                click("Account")
+                click(name)
+            elif name == "Reviewer Comments":
+                click(name)
+            else:
+                page.locator(".steps button").filter(has_text=name).click()
 
         try:
             shot("login")
@@ -58,14 +64,13 @@ def run():
             field("email", "browser" + secrets.token_hex(5) + "@example.org")
             field("password", passphrase)
             click("Create account")
-            expect(page.locator("h1")).to_have_text("Dashboard")
-            click("New Analysis")
+            expect(page.locator("h1")).to_have_text("What would you like to do?")
+            shot("home")
+            page.locator(".choices button").first.click()
             field("title", "Survey of completed results")
-            click("Create project")
-            expect(page.locator("h1")).to_have_text("Data & Samples")
-            tab("Dashboard")
-            shot("dashboard")
-            tab("Data & Samples")
+            click("Continue to upload")
+            expect(page.locator("h1")).to_have_text("Upload Data")
+            shot("upload")
             page.locator("input[type=file]").set_input_files(
                 {
                     "name": "example.csv",
@@ -74,21 +79,35 @@ def run():
                 }
             )
             expect(page.locator("tbody tr")).to_have_count(4)
-            click("Choose analysis")
+            click("Select Analysis")
+            shot("areas")
+            page.locator(".areaTile button").filter(
+                has_text="Statistics & Visualization"
+            ).click()
             expect(page.locator(".studies")).to_be_visible()
+            expect(page.locator(".studyCard")).to_have_count(3)
             shot("analysis")
+            click("Next cards")
+            click("Previous cards")
+            page.set_viewport_size({"width": 390, "height": 844})
+            expect(page.locator(".studyCard")).to_have_count(1)
+            shot("phone")
+            assert page.evaluate("document.body.scrollWidth<=innerWidth")
+            page.set_viewport_size({"width": 1440, "height": 960})
+            expect(page.locator(".studyCard")).to_have_count(3)
             card = page.locator(".studyCard").filter(has_text="Summary table").first
-            card.get_by_role("button").click()
+            card.click()
             shot("plan")
             page.locator("select[name=fields]").select_option("value")
-            click("Review plan")
-            expect(page.locator("h1")).to_have_text("Running Jobs")
-            click("Approve & run")
+            click("Continue to run")
+            expect(page.locator("h1")).to_have_text("Run Analysis")
+            page.get_by_label("Ask Qwen", exact=False).uncheck()
+            page.locator(".requestAction .primary").click()
             expect(
-                page.locator("main.center").get_by_text("completed", exact=True)
+                page.locator("main").get_by_text("completed", exact=True)
             ).to_be_visible(timeout=30000)
             shot("completed")
-            tab("Results")
+            tab("Outputs & Figures")
             expect(page.locator("tbody")).to_contain_text("2.5")
             click("View figures")
             expect(page.locator("img")).to_be_visible()
@@ -99,13 +118,20 @@ def run():
             field("caption", "Mean and range")
             click("Save figure")
             expect(page.get_by_text("Mean and range", exact=True).first).to_be_visible()
-            tab("Research Reports")
-            expect(page.locator("main.center")).to_contain_text("Mean 2.5")
+            tab("Manuscript")
+            expect(page.locator("main")).to_contain_text("Mean 2.5")
+            expect(page.locator("article")).to_have_count(0)
+            page.get_by_label("Abstract", exact=True).check()
+            click("Generate Manuscript")
+            expect(page.locator(".stage .callout")).to_contain_text(
+                "2.5", timeout=420000
+            )
+            shot("manuscript")
             page.get_by_label("Edit Results").fill("The average was 2.5.")
             page.locator(".editor input[type=checkbox]").first.check()
             expect(page.locator(".editor")).to_contain_text("Saved · v")
             shot("editor")
-            tab("Results")
+            tab("Outputs & Figures")
             click("Interpret")
             click("Send question")
             expect(
@@ -121,9 +147,9 @@ def run():
             assert not result.value.failure()
             page.reload()
             page.wait_for_load_state("networkidle")
-            tab("Research Reports")
+            tab("Manuscript")
             assert len(page.get_by_label("Edit Results").input_value()) > 30
-            tab("Data & Samples")
+            tab("Upload Data")
             page.locator("input[type=file]").set_input_files(
                 [
                     {
@@ -139,20 +165,25 @@ def run():
                 ]
             )
             expect(page.get_by_text("2 files checked")).to_be_visible()
-            click("Choose analysis")
-            page.locator(".studyCard").filter(
-                has_text="Compare file summaries"
-            ).get_by_role("button").click()
-            page.get_by_label("Report assistant").select_option("none")
-            click("Review plan")
-            click("Approve & run")
+            click("Select Analysis")
+            page.locator(".areaTile button").filter(
+                has_text="Comparative Genomics"
+            ).click()
+            page.locator(".studyCard").filter(has_text="Compare file summaries").click()
+            click("Continue to run")
+            page.get_by_label("Ask Qwen", exact=False).uncheck()
+            page.locator(".requestAction .primary").click()
             expect(
-                page.locator("main.center").get_by_text("completed", exact=True)
-            ).to_have_count(2, timeout=30000)
-            page.locator("main.center").get_by_role(
-                "button", name="Results", exact=True
+                page.locator("main").get_by_text("completed", exact=True)
+            ).to_have_count(1, timeout=30000)
+            page.locator("main").get_by_role(
+                "button", name="Outputs", exact=True
             ).last.click()
             expect(page.locator("tbody")).to_contain_text("2.5")
+            click("Home")
+            page.locator(".choices button").last.click()
+            page.locator(".taskList .line").first.click()
+            expect(page.locator("h1")).to_have_text("Outputs & Figures")
             tab("Reviewer Comments")
             field("submission", "Example")
             field("reviewer", "R1")
@@ -165,7 +196,7 @@ def run():
                 page.get_by_label("Additional reporting instructions")
             ).to_have_value("Explain differences in counts")
             shot("follow-up")
-            tab("Data & Samples")
+            tab("Upload Data")
             # Cross the single-request limit without saving fixture files in Git.
             large = destination / "large.fa"
             with large.open("wb") as handle:
@@ -180,15 +211,13 @@ def run():
             large.unlink()
 
             tab("Administration")
-            expect(page.locator("main.center")).to_contain_text(
-                "Publication registry (19)"
-            )
+            expect(page.locator("main")).to_contain_text("Publication registry (19)")
             page.set_viewport_size({"width": 390, "height": 844})
             page.reload()
             page.wait_for_load_state("networkidle")
             shot("mobile")
             assert page.evaluate("document.body.scrollWidth<=innerWidth")
-            click("Toggle navigation")
+            click("Account")
             click("Sign out")
             expect(page.locator("h1")).to_have_text("Welcome back")
             print("Browser flow passed")

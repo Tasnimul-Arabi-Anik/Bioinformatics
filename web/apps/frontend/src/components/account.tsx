@@ -226,7 +226,7 @@ export function Settings({
               localStorage.setItem("bio-text-size", e.target.value);
             }}
           >
-            <option value="normal">Standard · 16 px</option>
+            <option value="normal">Standard · 17 px</option>
             <option value="large">Large · 18 px</option>
             <option value="larger">Extra large · 20 px</option>
           </select>
@@ -241,7 +241,7 @@ export function Settings({
             type="checkbox"
             defaultChecked={user.preferences.assistant !== false}
           />{" "}
-          Open assistant at sign-in
+          Ask for a plan review by default when running an analysis
         </label>
         <label>
           <input
@@ -253,9 +253,9 @@ export function Settings({
           requests
         </label>
         <p>
-          Private chat is visible only to you. Project chats are shared with
-          members. Qwen runs on this PC. If you select Codex, your question and
-          selected context are sent to OpenAI.
+          Task members can see local Qwen conversations. Private chat and Codex
+          replies are restricted to you. Continuing a Codex task can send
+          earlier session history to OpenAI with your approval.
         </p>
         <p>
           Uploads use {bytes(used)} of {bytes(user.quota)}. Archived projects

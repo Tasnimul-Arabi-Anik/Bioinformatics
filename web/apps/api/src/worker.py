@@ -7,10 +7,12 @@ import time
 import urllib.request
 from pathlib import Path
 
-from chat import LOCAL_MODELS, OLLAMA, operator
+from chat import LOCAL_MODELS, OLLAMA, operator, pinned
 from core import CACHE, connect
 
 PROFILES = {
+    "General Bioinformatics": "Explain only the reported file measurements.",
+    "Statistics & Visualization": "Explain descriptive statistics and visualization choices.",
     "Bacterial Genomics": "Distinguish isolate counts from sample counts and describe the limits of the submitted table.",
     "Metagenomics": "Check denominators, missingness and whether values are relative or absolute before interpreting.",
     "Phage Genomics": "Separate observed measurements from inferred labels and flag uncertain annotations.",
@@ -39,6 +41,14 @@ def context(db, job):
             (owner=%s or exists(select 1 from collaborators where task=%s and person=%s))""",
             (task, job["author"], task, job["author"]),
         ).fetchone()
+        if remote and (
+            not job.get("original_thread")
+            or str(job["original_thread"]) != pinned(db, area)
+            or db.execute(
+                "select 1 from collaborators where task=%s limit 1", (task,)
+            ).fetchone()
+        ):
+            return None
         if not member or (remote and member["owner"] != job["author"]):
             return None
     guidance = db.execute(
@@ -96,6 +106,8 @@ def context(db, job):
                 messages.append(
                     dict(role="user", content="Draft section: " + s["content"][:4000])
                 )
+    if job.get("brief"):
+        messages.append(dict(role="user", content=job["brief"]))
     if job.get("study"):
         study = db.execute(
             "select report from study_runs where task=%s and id=%s and state='completed'",
@@ -130,14 +142,19 @@ def context(db, job):
 BRIDGE = Path("/bridge/assistant.sock")
 
 
-def codex_answer(messages):
+def exchange(payload, timeout=260):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(260)
+        client.settimeout(timeout)
         client.connect(str(BRIDGE))
-        client.sendall(
-            (json.dumps(dict(messages=messages), ensure_ascii=False) + "\n").encode()
-        )
-        response = json.loads(client.makefile("rb").readline(196608))
+        client.sendall((json.dumps(payload, ensure_ascii=False) + "\n").encode())
+        return json.loads(client.makefile("rb").readline(196608))
+
+
+def codex_answer(messages, job):
+    payload = dict(messages=messages)
+    if job["task"]:
+        payload.update(area=job["area"], thread=str(job["original_thread"]))
+    response = exchange(payload)
     if response.get("answer"):
         return "done", response["answer"]
     return "failed", {
@@ -161,7 +178,7 @@ def generate(messages, model):
             messages=messages,
             options=dict(
                 num_ctx=8192,
-                num_predict=550,
+                num_predict=1200,
                 num_thread=int(os.getenv("BIOWEB_THREADS", "4")),
                 temperature=0.2,
             ),
@@ -191,7 +208,7 @@ def process(db):
     if messages:
         try:
             if job["model"] == "codex":
-                state, answer = codex_answer(messages)
+                state, answer = codex_answer(messages, job)
             else:
                 answer = generate(messages, job["model"])
                 state = "done"
@@ -221,11 +238,23 @@ if __name__ == "__main__":
             "ok"
         ]:
             time.sleep(5)
+        # A turn may have reached the old thread before an interruption. Never replay it.
+        db.execute("""update conversations set state='failed', answer='Interrupted. Check the session before retrying.'
+        where state='running' and model='codex'""")
+        db.commit()
+        next_probe = 0
         while True:
             CACHE.set("worker", "online", ex=480)
             if BRIDGE.is_socket():
-                CACHE.set("codex-online", "yes", ex=480)
+                if time.monotonic() >= next_probe:
+                    try:
+                        pins = exchange(dict(probe=True), timeout=3)["pins"]
+                        CACHE.set("codex-pins", json.dumps(pins), ex=600)
+                        CACHE.set("codex-online", "yes", ex=600)
+                    except (OSError, ValueError, KeyError):
+                        CACHE.delete("codex-pins", "codex-online")
+                    next_probe = time.monotonic() + 45
             else:
-                CACHE.delete("codex-online")
+                CACHE.delete("codex-pins", "codex-online")
             if not process(db):
                 CACHE.blpop("wake", timeout=4)

@@ -175,6 +175,7 @@ export function CloudPreview({
   approve: () => void;
   busy: boolean;
 }) {
+  const [consent, agree] = useState(false);
   return (
     <div
       className="overlay"
@@ -187,10 +188,24 @@ export function CloudPreview({
           <Cloud /> Review before sending to Codex
         </h3>
         <p>
-          These messages will go to OpenAI through the signed-in CLI. Check your
-          question and any summary for private details. Previous messages and
-          raw files stay here.
+          {data.original
+            ? "This continues the original " +
+              data.area +
+              " thread using the signed-in Codex account. OpenAI may receive earlier history, including other private tasks in this area. Only new messages from this task appear here."
+            : "This sends the preview to OpenAI through the signed-in CLI in a temporary conversation."}{" "}
+          Check the new messages below for private details. Uploads are not
+          attached.
         </p>
+        {data.original && (
+          <label>
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => agree(e.target.checked)}
+            />{" "}
+            I agree to use this original session and its history.
+          </label>
+        )}
         <div className="previewText">
           {data.messages.map((m: Item, i: number) => (
             <div key={i}>
@@ -206,7 +221,7 @@ export function CloudPreview({
           <button
             className="primary"
             type="button"
-            disabled={busy}
+            disabled={busy || (data.original && !consent)}
             onClick={approve}
           >
             Approve and send
@@ -225,21 +240,13 @@ export function Assistant(
     write: (s: string) => void;
     hide: () => void;
     tab: string;
+    embedded: boolean;
   },
 ) {
-  const [personal, privateMode] = useState(!p.task.id || !!p.task.archived);
+  const personal = !p.task.id;
   const path = "chat/" + (personal ? "personal" : p.task.id);
-  const models = p.lib.models.filter(
-    (m: Item) => m.id !== "codex" || personal || p.task.permission === "owner",
-  );
-  const [selection, select] = useState(
-    () => localStorage.getItem("assistant-" + p.user.id) || "",
-  );
-  const selected =
-    models.find((m: Item) => m.id === selection) ||
-    models.find((m: Item) => m.online && m.id === p.lib.model) ||
-    models.find((m: Item) => m.online) ||
-    models[0];
+  const models = p.models;
+  const selected = models.find((m) => m.id === p.model) || models[0];
   const cloud = selected.id === "codex";
   const connection = p.lib.connections.find((c: Item) => c.area === p.area);
   const [useSession, toggle] = useState(true);
@@ -257,7 +264,9 @@ export function Assistant(
       : "";
   const evidence = !personal ? Number(p.evidence) || null : null;
   const [preview, setPreview] = useState<Item>();
-  const projectRun = !personal && p.runs.find((r) => r.plan.profile === p.area);
+  const projectRun = !personal
+    ? p.runs.find((r) => r.id === p.flow.focus && r.plan.profile === p.area)
+    : undefined;
   const refresh = () => bump((v) => v + 1);
   useEffect(() => {
     let valid = true,
@@ -283,17 +292,11 @@ export function Assistant(
       valid = false;
       clearTimeout(timer);
     };
-  }, [path, p.area, version, p.runs[0]?.assistant]);
+  }, [path, p.area, version, projectRun?.assistant, projectRun?.state]);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "nearest" });
+    const thread = bottom.current?.parentElement;
+    if (thread) thread.scrollTop = thread.scrollHeight;
   }, [messages.length, messages.at(-1)?.state]);
-  function scope(isPrivate: boolean) {
-    set([]);
-    p.write("");
-    privateMode(isPrivate);
-    wait(true);
-    fail("");
-  }
   async function send(approval?: string) {
     if (!p.prompt.trim() || busy) return;
     const text = p.prompt;
@@ -307,6 +310,8 @@ export function Assistant(
         evidence,
         model: selected.id,
         cloud_consent: !!approval,
+        history_consent: !!approval && !personal,
+        plan_id: projectRun?.id,
         approval,
         use_session: useSession && connection?.status === "published",
       };
@@ -338,7 +343,7 @@ export function Assistant(
       )}
       <div className="row between">
         <h3>
-          <Sparkles /> AI Assistant
+          <Sparkles /> {personal ? "Private chat" : "Task chat"}
         </h3>
         <div className="row">
           <button
@@ -349,44 +354,36 @@ export function Assistant(
           >
             <RefreshCw />
           </button>
-          <button
-            className="icon"
-            aria-label="Close assistant"
-            onClick={p.hide}
-          >
-            <X />
-          </button>
-        </div>
-      </div>
-      <div className="context">
-        <div className="row between">
-          <strong>{personal ? "Private chat" : p.task.title}</strong>
-          {p.task.id && !p.task.archived && (
+          {!p.embedded && (
             <button
-              className="link"
-              onClick={() => scope(!personal)}
-              disabled={busy}
+              className="icon"
+              aria-label="Close assistant"
+              onClick={p.hide}
             >
-              {personal ? "Project chat" : "Private chat"}
+              <X />
             </button>
           )}
         </div>
+      </div>
+      <div className="context">
+        {!personal && <strong>{p.area}</strong>}
         <div className="chatChoices">
-          <select
-            aria-label="Assistant profile"
-            value={p.area}
-            onChange={(e) => p.choose(e.target.value)}
-          >
-            {p.lib.areas.map((x: string) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
+          {personal && (
+            <select
+              aria-label="Assistant profile"
+              value={p.area}
+              onChange={(e) => p.choose(e.target.value)}
+            >
+              {p.lib.areas.map((x: string) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          )}
           <select
             aria-label="Chat model"
             value={selected.id}
             onChange={(e) => {
-              select(e.target.value);
-              localStorage.setItem("assistant-" + p.user.id, e.target.value);
+              p.selectModel(e.target.value);
             }}
           >
             {models.map((x: Item) => (
@@ -418,46 +415,22 @@ export function Assistant(
               checked={useSession}
               onChange={(e) => toggle(e.target.checked)}
             />
-            Use linked session guidance · v{connection.version}
+            Include reviewed note · v{connection.version}
           </label>
         )}
         {connection?.status === "pending" && (
           <button className="link" onClick={() => p.go("Administration")}>
-            Review linked session guidance
+            Optional guidance note awaiting review
           </button>
         )}
         {!personal && (
-          <small>Project members can read this conversation.</small>
+          <small>
+            {cloud
+              ? "Original session · private to you. Each send requires approval."
+              : "Local chat is visible to members of this task."}
+          </small>
         )}
       </div>
-      {!personal && (
-        <div className="chatAction">
-          {projectRun ? (
-            <button
-              className="link"
-              onClick={() => {
-                p.change({ focus: projectRun.id });
-                p.go(
-                  projectRun.state === "completed"
-                    ? "Research Reports"
-                    : "Running Jobs",
-                );
-              }}
-            >
-              {projectRun.state === "proposed"
-                ? "Review plan"
-                : projectRun.state === "completed"
-                  ? "View study report"
-                  : "View job"}{" "}
-              #{projectRun.id} · {projectRun.plan.card.body.title}
-            </button>
-          ) : (
-            <button className="link" onClick={() => p.go("Analysis Library")}>
-              Choose an analysis card
-            </button>
-          )}
-        </div>
-      )}
       <div className="thread" aria-live="polite">
         {loading && <small>Loading chat…</small>}
         {!loading && !messages.length && (
@@ -530,7 +503,11 @@ export function Assistant(
             {m.state === "done" && !personal && p.canEdit && p.flow.card && (
               <button
                 onClick={() => {
-                  p.change({ instructions: m.answer.slice(0, 1500) });
+                  p.change({
+                    instructions: m.answer.slice(0, 1500),
+                    focus: undefined,
+                    previous: projectRun,
+                  });
                   p.go("Analysis Library");
                   p.showError(
                     "Review the copied instructions before creating a plan.",
@@ -644,8 +621,8 @@ export function ConnectionSettings({
           <h3>Codex session links</h3>
           <p>
             The Codex option uses this PC’s current CLI sign-in. Each area can
-            use a reviewed note with either model. Private transcripts stay
-            outside the app.
+            use a reviewed note with either model. Original threads also require
+            a workstation pin and consent for each turn.
           </p>
           {areas.map((area) => {
             const c = info.connections.find((x: Item) => x.area === area);
@@ -656,7 +633,12 @@ export function ConnectionSettings({
                 </summary>
                 {c && (
                   <>
-                    <small>Session {c.thread}</small>
+                    <small>
+                      Session {c.thread} ·{" "}
+                      {c.ready
+                        ? "Pinned on this PC"
+                        : "Original session unavailable"}
+                    </small>
                     <p>{c.note}</p>
                     {c.status === "pending" && (
                       <button

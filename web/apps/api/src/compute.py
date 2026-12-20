@@ -49,6 +49,9 @@ def sequence_summary(key, files, paths):
     for i, (f, path) in enumerate(zip(files, paths)):
         with path.open("rb") as stream:
             info = inspect_file(stream, f["name"])
+        if key == "storage":
+            rows.append([sample_name(f, i), f["bytes"], info["expanded_bytes"]])
+            continue
         if key == "layout":
             rows.append(
                 [
@@ -72,6 +75,22 @@ def sequence_summary(key, files, paths):
                 info["maximum"],
                 info["mean_q33"],
             ]
+        )
+    if key == "storage":
+        return dict(
+            columns=["Sample", "Stored bytes", "Expanded bytes"],
+            rows=rows,
+            chart=dict(
+                type="bar",
+                labels=[
+                    f"S{i + 1} {size}"
+                    for i in range(len(rows))
+                    for size in ("Stored", "Expanded")
+                ],
+                values=[v for row in rows for v in row[1:]],
+            ),
+            axes=["File and representation", "Bytes"],
+            note="Counts include headers and line endings. Plain files have equal sizes. Small compressed files may be larger than their expanded content.",
         )
     if key == "layout":
         return dict(
@@ -337,26 +356,6 @@ def persist(db, run, results):
         "References": "\n".join(citations)
         or "No verified source is linked to this card. Check the reference library before publication.",
     }
-    assistant = None
-    if plan["model"] not in ("none", "codex"):
-        question = (
-            "Interpret this completed descriptive study. Write concise Methods, Results and Discussion drafts. Cite the table and flag missing evidence. "
-            + plan["instructions"]
-        )
-        assistant = db.execute(
-            """insert into conversations(task,author,area,evidence,question,model,session_guidance,study)
-            values(%s,%s,%s,%s,%s,%s,%s,%s) returning id""",
-            (
-                task,
-                user["id"],
-                plan["profile"],
-                outputs[0],
-                question,
-                plan["model"],
-                plan["guidance"],
-                rid,
-            ),
-        ).fetchone()["id"]
     artifacts = dict(
         outputs=outputs,
         figures=figures,
@@ -367,8 +366,8 @@ def persist(db, run, results):
     )
     db.execute(
         """update study_runs set state='completed',finished=now(),stage=%s,artifacts=%s,
-        report=%s,assistant=%s where id=%s""",
-        (len(card["stages"]), Jsonb(artifacts), Jsonb(report), assistant, rid),
+        report=%s where id=%s""",
+        (len(card["stages"]), Jsonb(artifacts), Jsonb(report), rid),
     )
     audit(db, user["id"], f"Completed run #{rid}", task)
 

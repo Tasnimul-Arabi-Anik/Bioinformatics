@@ -271,10 +271,10 @@ export function Upload(p: Panel & { imports: Item[] }) {
           {!!p.files.length && (
             <button
               className="primary"
-              disabled={busy}
-              onClick={() => p.go("Analysis Library")}
+              disabled={busy || !p.flow.selected.length}
+              onClick={() => p.go("Select Analysis")}
             >
-              Choose analysis <ArrowRight />
+              Select Analysis <ArrowRight />
             </button>
           )}
         </div>
@@ -428,7 +428,7 @@ export function Outputs(p: Panel) {
         <div className="box">
           <h3>No results yet</h3>
           <p>Choose a card and approve a plan to save results here.</p>
-          <button onClick={() => p.go("Analysis Library")}>
+          <button onClick={() => p.go("Select Analysis")}>
             View analysis cards
           </button>
         </div>

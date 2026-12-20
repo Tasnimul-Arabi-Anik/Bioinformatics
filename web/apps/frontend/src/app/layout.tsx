@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./journey.css";
 export const metadata = {
   title: "BioResearch · Research workspace",
   description: "Private bioinformatics projects, analyses and results",

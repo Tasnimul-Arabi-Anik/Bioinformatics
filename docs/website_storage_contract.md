@@ -43,3 +43,5 @@ No raw sequencing data, output files, logs, generated figures, private manuscrip
 Input records are appended to `inputs/manifests/input_files.jsonl`. Uploaded files are written with generated names under `inputs/uploaded/`; linked-input records use generated logical paths under `inputs/linked/` and may store only non-local external source URIs as metadata.
 
 Incomplete transfers live under generated names ending in .part and reserve quota. The server validates each chunk before finalizing. Only completed uploads can be selected. File labels and groups are editable. The approved plan retains a snapshot of labels, file versions and hashes. The calculation worker reads originals without write access. Run metadata, output records, figure specifications and report drafts live in PostgreSQL. See [current limits](../web/docs/storage.md).
+
+Each task member has an independent saved view in PostgreSQL. Pinned session mappings and original CLI histories stay on the workstation outside application volumes. Protect those separately from project snapshots. The website stores the messages submitted through its own chat, approved prompts and replies.

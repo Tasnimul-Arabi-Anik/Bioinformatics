@@ -1,11 +1,12 @@
 # Researcher workflow
 
-1. Sign in and select **New Analysis**. Create a private project or continue the selected project.
-2. Add files under **Data & Samples**. Click a file to inspect it, set a sample name or add a group. Check the inputs for the next analysis.
-3. Choose a category in **Analysis Library**. Open a compatible study to read all steps, sources, software, output types and limitations. View-only cards cannot start jobs.
-4. Select the necessary columns and verified references. Choose a report assistant or calculation only. Discuss the study in project chat and review any copied instructions.
-5. Select **Review plan**. Check the files and fixed steps in **Running Jobs**, then select **Approve & run**. Cancel pending work there. Every retry creates another plan.
-6. Inspect **Results** and **Figures**. Download CSV, PNG, SVG or PDF. Use **Research Reports** for the evidence-linked Word draft. Accepted text and unaccepted drafts are separate.
-7. Attach a reviewer comment to the run, figure, table or interpretation. **Plan follow-up from comment** preserves the original run. Check copied instructions and approve the new plan separately.
+After signing in, choose **Create Task** or **Explore Tasks**. A new task opens on its own page. Explore lists tasks you own or have been invited to, including archived work. The numbered bar and browser history navigate between steps. Task progress is saved separately for each member.
 
-For a Codex report, review the proposed messages under Running Jobs after calculation. Use the preview to check every value. Reject or edit a request before sending it.
+1. **Upload Data** accepts supported files and shows their versions. Select one or more inputs. Set sample names and groups here.
+2. **Select Analysis** shows compatible card counts. Choose Bacterial Genomics, Metagenomics, Phage Genomics, Comparative Genomics, General Bioinformatics or Statistics & Visualization. For comparative work, set the related area before opening the category.
+3. **Select Card** shows up to three summaries at once. Use the arrows or dots for more. Open a card for its real stages, inputs, software, sources, synthetic examples and limitations. Select columns and any verified references. Review the suggested assistant and add reporting instructions. **Continue to run** saves a proposal.
+4. **Run Analysis** shows the fixed instructions and task chat. The run button approves that proposal once. Clear the chat review checkbox to calculate without contacting a model. When Codex is selected, inspect the outgoing text and acknowledge how the original session is used. Cancel the preview to change the plan or model. Chats can suggest reporting changes. Use **Revise as copy** to replace an unapproved plan with a new proposal.
+5. **Outputs & Figures** contains tables, figure editing and run history. Export CSV, PNG, SVG or PDF. Results remain available independently of the assistant. Choose an earlier run in history to return to its plan.
+6. **Manuscript** lets you explicitly request a draft with methods, results, discussion and references. Abstract, introduction and conclusion are optional. Check the evidence links, confirm every citation, and save only reviewed text in the section editor. Use the per-run Word download for an individual draft and Publication ZIP for saved material. Wait for the saved indicator before exporting.
+
+**Reviewer Comments** appears beside the task name. Link comments to the run, figure, table or draft revision. **Plan follow-up from comment** retains the original run and copies the comment into a new proposal for review. The menu beside the title manages sharing and archiving. Account settings, private chat and administration are in the profile menu. Feedback is in the top bar and below each reply.

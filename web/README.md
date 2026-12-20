@@ -1,6 +1,6 @@
 # BioResearch
 
-BioResearch is an invite-only bioinformatics workbench on a private PC. Upload supported files, compare fixed study cards and approve a local calculation. Every successful study saves evidence, editable figures and a draft report. Open [the dashboard](http://localhost:3100).
+BioResearch is an invite-only bioinformatics workbench on a private PC. Upload supported files, compare fixed study cards and approve a local calculation. Every successful study saves evidence and editable figures. Request writing separately in the last step. Open [the workspace](http://localhost:3100).
 
 [Project goal](PROJECT_GOAL.md) · [Roadmap](ROADMAP.md) · [Contributor tasks](TASKS.md) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md)
 
@@ -8,11 +8,11 @@ BioResearch is an invite-only bioinformatics workbench on a private PC. Upload s
 
 Open the private file `~/.local/share/bioresearch/first-invitation.txt` on this PC. Select **I have an invitation code**. Enter the code, name, email and a password of at least 12 characters. The one-time invitation expires in seven days. Only the first administrator can use it. The host operator can replace an expired initial invitation before registration with `bash scripts/first-invitation.sh`. The command invalidates any earlier unused bootstrap code.
 
-Administrators create email-bound invitations in Administration and deliver them privately. A project owner can share a project with a registered address in My Projects. Editors can modify the task contents. Commenters can read, download, discuss and add reviewer comments. Reviewers can only receive commenter access. Archive and restore from the task settings. Archiving keeps all content and quota usage.
+Administrators create email-bound invitations in Administration and deliver them privately. A project owner can share a project with a registered address in task settings. Editors can modify the task contents. Commenters can read, download, discuss and add reviewer comments. Reviewers can only receive commenter access. Archive and restore from the task settings. Archiving keeps all content and quota usage.
 
 ## Start an analysis
 
-Select **New Analysis**. Add FASTA, FASTQ or completed measurements under **Data & Samples**. Choose a compatible card, inspect its steps and select **Review plan**. In **Running Jobs**, select **Approve & run**. Use **Results** for CSV tables, **Figures** for PNG, PDF and SVG, and **Research Reports** for Word drafts with evidence. Comments can create follow-up plans without overwriting a result.
+Choose **Create Task** or resume a task with **Explore Tasks**. Use the numbered bar to upload data, select an analysis and open a card. **Continue to run** saves a proposal. **Run Analysis** approves a local calculation. Inspect tables and editable charts in **Outputs & Figures**. Choose **Generate Manuscript** when you want a written draft. Reviewer comments can create follow-up plans without overwriting results.
 
 Read [the workflow](docs/user-experience.md), [supported calculations](docs/analysis-cards.md) and [upload limits](docs/storage.md). These calculations describe files and measurements. Neither the central inventories nor the chat provide biological pipeline execution. Publication-inspired displays use [Wilkins et al.](https://pubmed.ncbi.nlm.nih.gov/30816235/) and [Li et al.](https://pubmed.ncbi.nlm.nih.gov/40676500/) as examples. Check every citation before use.
 
@@ -20,12 +20,12 @@ The optional report editor saves revisions and links to evidence. Wait for the s
 
 ## Chat and feedback
 
-Choose AI Assistant to ask a private question even when there are no tasks. Press Enter to send, or Shift+Enter for a new line. Select a research area to change conversations. In a task, use Private chat to exclude task content. Return to Project chat to attach a saved result. The selected model and text size are saved on this device. Settings offers 16, 18 and 20 pixel base sizes.
+Open private chat in the profile menu or use task chat in Run Analysis and Manuscript. Press Enter to send and Shift+Enter for a new line. Your saved task selections are separate from other members’ selections. Text size is a device preference.
 
-- **Codex** uses the signed-in workstation CLI account through a private Unix socket. Only the administrator named by the opaque `BIOWEB_CODEX_OWNER` ID can choose it, in their own tasks and private chat. The CLI loads its current sign-in for each request. An independent browser login does not change this CLI account. Each request sends text to OpenAI and can count against the active plan. Preview and approve each request. The bridge receives the exact approved messages, including any typed text, optional reviewed guidance and aggregate summary. Raw inputs, conversation history and draft sections stay local.
-- **Qwen 4 35B** runs locally through the separate Ollama service on port 11435. Qwen 3.6 27B remains available. Local context stays scoped to the model, project and area. No request silently switches providers.
-- **Session links** in Administration associate a Codex session ID and an editable guidance note with each research area. Review and approve notes before use. Approved notes become reusable by users in the area. The chat checkbox controls inclusion in a request. Each session link preserves the historical conversation. The website never resumes it or copies the raw transcript. Changing an ID records a new association and requires another note for review.
-- **Feedback** in the sidebar accepts bug reports and suggestions. Use the buttons below an answer to rate it or add details. The feedback inbox shows only the submitted note, area, rating, date and review status. These reports stay separate from reusable guidance.
+- **Codex** uses the signed-in workstation CLI account. Only the configured `BIOWEB_CODEX_OWNER` administrator can use Codex. Each personal chat request uses an ephemeral CLI session. In unshared tasks the operator can resume a pinned original thread per area. Each send requires preview and approval and can count against account usage. Earlier history from other tasks in that thread can reach OpenAI. See [the assistant guide](docs/research-assistant.md) for privacy, pinning and verification.
+- **Qwen 4 35B** runs locally through Ollama on port 11435. Qwen 3.6 27B remains available for personal chat. Shared tasks use Qwen 4. No request silently retries on a different provider.
+- **Session guidance** is a separately reviewed note that can inform either model. Only publish material suitable for everyone working in the area.
+- **Feedback** in the top bar accepts bug reports and suggestions. Rate an answer or add details below the reply. The feedback inbox shows the submitted note, area, rating, date and review status.
 
 ### Host services
 

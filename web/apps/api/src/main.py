@@ -147,13 +147,55 @@ def workspace(t=Depends(access), user=Depends(current), db=Depends(database)):
         and (author=%s or %s) order by updated desc""",
         (task, user["id"], t["permission"] == "owner"),
     ).fetchall()
+    view = db.execute(
+        "select body from task_views where task=%s and person=%s", (task, user["id"])
+    ).fetchone()
     return dict(
+        view=view and view["body"],
         files=files,
         records=records,
         members=members,
         transfers=transfers,
-        runs=runs.list_runs(db, task),
+        runs=runs.list_runs(db, t, user),
     )
+
+
+class TaskView(Payload):
+    step: int = Field(ge=1, le=6)
+    category: str = ""
+    profile: str = AREAS[1]
+    model: str = MODEL
+    selected: list[str] = Field(default_factory=list, max_length=24)
+    card: int | None = None
+    focus: int | None = None
+    parent: int | None = None
+    review: int | None = None
+    instructions: str = Field(default="", max_length=1500)
+    fields: list[str] = Field(default_factory=list, max_length=12)
+
+
+@app.post("/projects/{task}/view")
+def save_view(
+    data: TaskView, t=Depends(access), user=Depends(current), db=Depends(database)
+):
+    require(
+        data.profile in (*AREAS, study_cards.GENERAL, study_cards.STATS)
+        and (not data.category or data.category in study_cards.CATEGORIES),
+        "Invalid selection",
+        422,
+    )
+    require(
+        all(len(k) <= 128 for k in data.selected)
+        and all(len(k) <= 500 for k in data.fields),
+        "Selection too long",
+        422,
+    )
+    db.execute(
+        """insert into task_views(task,person,body) values(%s,%s,%s)
+    on conflict(task,person) do update set body=excluded.body""",
+        (t["id"], user["id"], Jsonb(data.model_dump())),
+    )
+    return {"ok": True}
 
 
 class Guidance(Payload):

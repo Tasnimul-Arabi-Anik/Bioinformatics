@@ -92,3 +92,12 @@ CREATE TABLE IF NOT EXISTS study_runs (
 CREATE INDEX IF NOT EXISTS studies_by_project ON study_runs(task,id DESC);
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS approved_prompt jsonb;
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS study bigint REFERENCES study_runs;
+
+-- Workspace selections are personal even when the task is shared.
+CREATE TABLE IF NOT EXISTS task_views (
+ task text REFERENCES tasks, person text REFERENCES accounts,
+ body jsonb NOT NULL, PRIMARY KEY(task,person)
+);
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS original_thread uuid;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS plan_id bigint REFERENCES study_runs;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS brief text NOT NULL DEFAULT '';

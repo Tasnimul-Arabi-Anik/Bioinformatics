@@ -15,8 +15,14 @@ STATS = "Statistics & Visualization"
 CATEGORIES = [*AREAS, COMPARE, GENERAL, STATS]
 VERSION = "1.0"
 SOFTWARE = f"BioResearch {VERSION} · Python {platform.python_version()} · NumPy {np.__version__}"
-QC = {"length", "reads", "files", "layout"}
+QC = {"length", "reads", "files", "layout", "storage"}
 CUSTOM = {
+    "storage": (
+        "File size and compression",
+        "Compare stored and expanded sizes for each upload. Check how much space the files would take when unpacked.",
+        "Stored and expanded bytes",
+        [],
+    ),
     "layout": (
         "FASTA formatting audit",
         "Check file layout, line widths, compression and mixed line endings. Use this to document the input before comparing reports.",
@@ -61,6 +67,7 @@ CUSTOM = {
     ),
 }
 DESCRIPTIONS = {
+    "storage": "Compare the stored byte count with the size of the expanded file",
     "layout": "Count LF and CRLF line endings and measure the widest data line",
     "summary": "Calculate count, mean, median, sample SD and range",
     "distribution": "Count observations in equal-width bins",
@@ -101,6 +108,11 @@ def study_body(key):
         columns=["Sample", "Records", "Mean length"],
         rows=[["A", 3, 120], ["B", 4, 105]],
     )
+    if key == "storage":
+        example = dict(
+            columns=["Sample", "Stored bytes", "Expanded bytes"],
+            rows=[["A", 472, 1220], ["B", 585, 585]],
+        )
     if key == "layout":
         example = dict(
             columns=["Sample", "Data lines", "Widest line", "LF", "CRLF"],
@@ -150,13 +162,16 @@ def seed(db):
         (AREAS[2], "length"),
         (AREAS[2], "layout"),
         (AREAS[2], "agreement"),
+        (AREAS[1], "length"),
+        *((area, "layout") for area in (AREAS[0], AREAS[1], GENERAL)),
+        *((area, "storage") for area in (*AREAS, GENERAL)),
+        *((area, "reads") for area in (AREAS[0], AREAS[2], GENERAL)),
     ]:
         body = study_body(key)
         if key == "length" and area in AREAS:
             body.update(
-                title="Bacterial sequence file check"
-                if area == AREAS[0]
-                else "Phage sequence file check",
+                title=("Bacterial", "Metagenome", "Phage")[AREAS.index(area)]
+                + " sequence file check",
                 question="Summarize record lengths and counts for each supplied file. Review the range and inspect unexpected differences.",
             )
         if key == "agreement":
@@ -222,10 +237,10 @@ def describe(row):
             b["chart"],
         ),
         (
-            "Draft report",
+            "Index evidence",
             "Link methods, results and limitations to the saved evidence.",
             "BioResearch",
-            "Report and references for review",
+            "Evidence and reference links",
         ),
     ]
     return dict(

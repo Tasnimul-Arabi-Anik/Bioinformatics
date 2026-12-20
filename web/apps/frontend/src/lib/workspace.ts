@@ -6,6 +6,8 @@ export type Action = (
 ) => Promise<any>;
 export type Flow = {
   selected: string[];
+  category?: string;
+  fields?: string[];
   card?: number;
   previous?: Item;
   review?: number;
@@ -14,6 +16,9 @@ export type Flow = {
 };
 export type Panel = {
   flow: Flow;
+  model: string;
+  selectModel: (v: string) => void;
+  models: Item[];
   change: (patch: Partial<Flow>) => void;
   resetFlow: () => void;
   refresh: () => Promise<void>;

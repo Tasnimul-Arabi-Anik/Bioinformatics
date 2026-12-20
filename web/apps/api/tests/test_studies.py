@@ -1,6 +1,7 @@
 """Only synthetic structural fixtures and numerical examples."""
 
 import gzip
+import json
 import io
 import os
 import sys
@@ -13,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import compute
 from accounts import issue
-from core import AREAS, MODEL, connect, token
+from core import AREAS, CACHE, MODEL, connect, token
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from inspection import inspect_file
@@ -129,6 +130,44 @@ class Studies(unittest.TestCase):
         unfinished = self.post(start, dict(body, size=100))
         self.post(start + "/" + unfinished["id"] + "/discard")
 
+    def test_file_choices_and_separate_plan_review(self):
+        raw = b">fixture\n" + b"N" * 200 + b"\n"
+        blob = gzip.compress(raw)
+        fid = self.upload("fixture.fa.gz", blob)
+        for area in AREAS:
+            self.assertTrue(
+                {"storage", "layout", "length"}
+                <= {
+                    c["key"]
+                    for c in self.cards
+                    if c["area"] == area and "FASTA" in c["formats"]
+                }
+            )
+        plan = self.propose("storage", [fid], model=MODEL)
+        q = dict(
+            plan_id=plan["id"],
+            model=MODEL,
+            area=plan["plan"]["profile"],
+            question="Check the size labels.",
+        )
+        url = f"{self.url}/{plan['id']}/approve"
+        self.post(url, dict(consultation=dict(q, plan_id=-1)), 422)
+        self.post(url, dict(consultation=q))
+        self.post(url, dict(consultation=q), 409)
+        with connect() as db:
+            self.assertTrue(compute.process(db))
+            jobs = db.execute(
+                "select * from conversations where task=%s", (self.task,)
+            ).fetchall()
+            self.assertEqual(len(jobs), 1)
+            self.assertIn("File size and compression", str(context(db, jobs[0])))
+        run = self.a.get(self.url).json()[0]
+        self.assertIsNone(run["assistant"])
+        self.assertIn(
+            f"Stored bytes {len(blob)}, Expanded bytes {len(raw)}",
+            run["report"]["Results"],
+        )
+
     def test_layout_and_verified_sources(self):
         fid = self.upload("example.fa", b">1\r\nNNN\nNN\n")
         ref = self.post(
@@ -199,7 +238,18 @@ class Studies(unittest.TestCase):
             "files", ids, review=review["id"], parent=run["id"], model=MODEL
         )
         second = self.run_job(again)
-        self.assertTrue(second["assistant"])
+        self.assertIsNone(second["assistant"])
+        payload = dict(
+            area=second["plan"]["profile"],
+            model=MODEL,
+            question="Draft the results.",
+            study=second["id"],
+            evidence=second["artifacts"]["outputs"][0],
+        )
+        draft = self.post("/chat/" + self.task, payload)
+        self.post("/chat/" + self.task, payload, 409)
+        second = self.a.get(self.url).json()[0]
+        self.assertEqual(second["assistant"], draft["id"])
         self.assertNotEqual(second["artifacts"]["outputs"][0], out)
         self.assertEqual(self.a.get(self.url).json()[1]["report"], run["report"])
         with connect() as db:
@@ -223,6 +273,8 @@ class Studies(unittest.TestCase):
                 for r in self.a.get("/library").json()["connections"]
                 if r["area"] == AREAS[2]
             )
+            CACHE.set("codex-pins", json.dumps({AREAS[2]: link["thread"]}), ex=300)
+            self.addCleanup(CACHE.delete, "codex-pins")
             self.post("/admin/library/" + str(link["id"]), dict(action="publish"))
             draft = self.post("/admin/studies", dict(area=AREAS[2]))
             self.post("/admin/library/" + str(draft["id"]), dict(action="publish"))
@@ -252,10 +304,54 @@ class Studies(unittest.TestCase):
             self.assertNotIn("private", str(preview))
             self.assertNotIn(fid, str(preview))
             body.update(approval=preview["approval"], cloud_consent=True)
+            self.post(path, body, 400)
+            body["history_consent"] = True
             self.post(path, dict(body, question="Modified."), 409)
             job = self.post(path, body)
+            self.post(path, body, 409)
             with connect() as db:
+                job = db.execute(
+                    "select * from conversations where id=%s", (job["id"],)
+                ).fetchone()
                 self.assertEqual(context(db, job), preview["messages"])
+                db.execute(
+                    "update conversations set state='done', answer='Secret text' where id=%s",
+                    (job["id"],),
+                )
+            self.assertIn("Secret text", self.a.get(self.url).text)
+            project = "/projects/" + self.task
+            self.post(project + "/view", dict(step=4, instructions="Hidden draft"))
+            self.post(
+                project + "/share",
+                dict(
+                    email=self.b.get("/projects").json()["user"]["email"],
+                    permission="editor",
+                ),
+            )
+            self.post(path + "/preview", body, 403)
+            with connect() as db:
+                self.assertIsNone(context(db, job))
+            for client in [self.a, self.b]:
+                for url in [project, self.url, path + "?area=" + AREAS[2]]:
+                    self.assertNotIn("Secret text", client.get(url).text)
+                from docx import Document
+
+                word = Document(
+                    io.BytesIO(
+                        client.get(f"/reports/{self.task}/{run['id']}/word").content
+                    )
+                )
+                self.assertNotIn("Secret text", str([p.text for p in word.paragraphs]))
+            self.assertIsNone(self.b.get(project).json()["view"])
+            self.assertEqual(self.a.get(project).json()["view"]["step"], 4)
+            self.post("/feedback", dict(message=job["id"], rating="helpful"), 404)
+            self.post(
+                project + "/share",
+                dict(
+                    email=self.b.get("/projects").json()["user"]["email"],
+                    permission="remove",
+                ),
+            )
             self.post("/admin/library/" + str(link["id"]), dict(action="retire"))
             with connect() as db:
                 self.assertIsNone(context(db, job))

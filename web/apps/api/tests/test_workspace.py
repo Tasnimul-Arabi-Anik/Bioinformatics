@@ -377,6 +377,9 @@ class ChatTests(unittest.TestCase):
         )
         j = approved()
         with connect() as db:
+            j = db.execute(
+                "select * from conversations where id=%s", (j["id"],)
+            ).fetchone()
             self.assertIn(link["note"], str(context(db, j)))
         off = approved(use_session=False)
         with connect() as db:
