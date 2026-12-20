@@ -48,3 +48,7 @@ bash scripts/git_public_safety_check.sh
 
 Do not push until the staged file list has been reviewed for large files,
 generated results, private metadata, credentials, and local-only artifacts.
+
+## BioResearch web application
+
+The [web application](web/README.md) adds a private analysis workbench for supported files and completed measurements. Start with the [project goal](web/PROJECT_GOAL.md), [roadmap](web/ROADMAP.md) and [contribution guide](web/CONTRIBUTING.md). Hosted coding assistants can contribute through reviewed branches using synthetic tests. The repository contains no live project or model connection.

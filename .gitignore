@@ -163,3 +163,16 @@ Thumbs.db
 *.crt
 id_rsa*
 id_ed25519*
+
+# Private app configuration and generated web assets.
+!web/.env.example
+web/**/node_modules/
+web/**/.next/
+web/**/dist/
+web/**/coverage/
+web/**/.turbo/
+web/**/*.tsbuildinfo
+web/.venv/
+web/**/.ruff_cache/
+web/**/.pytest_cache/
+web/apps/api/dev.db

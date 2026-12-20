@@ -1,0 +1,12 @@
+[project]
+name = "bioinformatics-web-api"
+version = "0.1.0"
+description = "BioResearch private workspace and study workers"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]

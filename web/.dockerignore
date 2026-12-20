@@ -1,0 +1,11 @@
+**
+!apps/
+!apps/api/
+!apps/api/requirements.txt
+!apps/api/src/**
+!apps/api/tests/**
+!apps/frontend/
+!apps/frontend/.next/
+!apps/frontend/.next/standalone/**
+!apps/frontend/.next/static/**
+**/__pycache__

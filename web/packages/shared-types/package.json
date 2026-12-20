@@ -1,0 +1,8 @@
+{
+  "name": "@bioinformatics-web/shared-types",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared TypeScript contracts for the Bioinformatics web platform.",
+  "type": "module",
+  "main": "src/index.ts"
+}

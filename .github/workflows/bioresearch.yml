@@ -1,0 +1,24 @@
+name: BioResearch checks
+on:
+  pull_request:
+    paths: ['web/**', '.github/workflows/bioresearch.yml']
+  push:
+    paths: ['web/**', '.github/workflows/bioresearch.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm --filter @bioinformatics-web/frontend lint
+      - run: NEXT_TELEMETRY_DISABLED=1 corepack pnpm --filter @bioinformatics-web/frontend build
+      - run: bash scripts/test-api.sh

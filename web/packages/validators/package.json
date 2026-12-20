@@ -1,0 +1,8 @@
+{
+  "name": "@bioinformatics-web/validators",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared validation helpers for project and route inputs.",
+  "type": "module",
+  "main": "src/index.ts"
+}

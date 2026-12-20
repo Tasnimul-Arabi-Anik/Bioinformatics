@@ -1,0 +1,11 @@
+# Website security model
+
+The BioResearch application requires single-use invitations. Passwords use Argon2id. Opaque session tokens have a twelve-hour absolute lifetime. The database retains token digests. Cookies are HttpOnly, SameSite Strict and Secure for HTTPS. Browser writes require an approved origin and a custom request header. Suspension and password changes revoke sessions. The API has no identity-header shortcut.
+
+Task membership is checked server-side. Administrators have no automatic task access. Only owners manage sharing. Editors may add content and revisions. Commenters can read, export, chat and leave comments. Archived tasks are read-only. The local OS, Docker administrators and snapshot operators are trusted. Restrict access to the storage mount and socket volumes.
+
+The API checks server-generated file IDs, ownership, path components, sizes and quotas. Approved imports are staged explicitly. Input data and saved outputs are separate. The model receives selected evidence, approved guidance, and optional task and area context. It has no filesystem or execution tools. Its prose requires human review. See [operations](../web/README.md) for limitations.
+
+Private conversations use a null task ID and require author equality. Codex requires an explicit model choice in the request, a cloud consent flag, the configured operator’s authenticated administrator account and task ownership when a task is present. The worker repeats the access check. Codex uses the workstation CLI account and sends selected text to OpenAI. Existing session IDs stay local and supply only administrator-approved guidance. The assistant has no transcript or credential browser. Other website accounts use local Qwen.
+
+The Codex worker now requires the exact previewed messages. The browser sends a digest that binds the project, evidence, selected study, author, area and messages to the preview. The server recomputes this before queueing. Existing messages without an approved payload are withheld. Summaries exclude user-supplied headers, raw rows, historical messages and project identifiers. Users must still check any text they type. The calculation worker validates membership, card availability and input digests before publishing results.

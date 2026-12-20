@@ -1,0 +1,8 @@
+{
+  "name": "@bioinformatics-web/ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reusable UI primitives for the Bioinformatics web platform.",
+  "type": "module",
+  "main": "src/index.ts"
+}

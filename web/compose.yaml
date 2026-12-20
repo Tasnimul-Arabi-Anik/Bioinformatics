@@ -1,0 +1,108 @@
+name: bioresearch
+x-app: &app
+  image: bioresearch-api:local
+  restart: unless-stopped
+  network_mode: host
+  user: "1000:1000"
+  environment: &env
+    BIOWEB_MODEL: ${BIOWEB_MODEL:-qwen4:35b-a3b-q4_K_M}
+    BIOWEB_CODEX_OWNER: ${BIOWEB_CODEX_OWNER:-}
+    BIOWEB_OLLAMA_URL: ${BIOWEB_OLLAMA_URL:-http://127.0.0.1:11435}
+    BIOWEB_THREADS: ${BIOWEB_THREADS:-4}
+    BIOWEB_QUOTA_GB: ${BIOWEB_QUOTA_GB:-20}
+    BIOWEB_TAIL_ORIGIN: ${BIOWEB_TAIL_ORIGIN:-}
+    BIOWEB_PROJECTS_ROOT: /mnt/storage/projects
+    DATABASE_URL: postgresql:///bioresearch?host=/var/run/postgresql&user=bioresearch
+    REDIS_URL: unix:///queue/redis.sock
+  mem_limit: ${BIOWEB_API_MEMORY:-3g}
+  cpus: ${BIOWEB_API_CPUS:-2}
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    pg: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  pg:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    network_mode: none
+    command: ["postgres","-c","listen_addresses="]
+    environment:
+      POSTGRES_USER: bioresearch
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - db:/var/lib/postgresql/data
+      - pg_socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD","pg_isready","-U","bioresearch"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    mem_limit: 1g
+    cpus: 2
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    network_mode: none
+    command: ["redis-server","--port","0","--unixsocket","/data/redis.sock","--unixsocketperm","777","--appendonly","yes"]
+    volumes: [queue:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","-s","/data/redis.sock","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    mem_limit: 256m
+    cpus: 0.5
+  api:
+    <<: *app
+    build: {context: ., dockerfile: docker/Dockerfile.api}
+    volumes:
+      - pg_socket:/var/run/postgresql
+      - queue:/queue:ro
+      - ${BIOWEB_PROJECTS_ROOT:-/mnt/storage/projects}:/mnt/storage/projects
+      - /mnt/storage/tools:/inventory/tools:ro
+      - /mnt/storage/db:/inventory/db:ro
+      - ../metagenome/01_metadata/_publication_reproduction/publication_reproduction_registry.tsv:/inventory/publications.tsv:ro
+      - ../metagenome/01_metadata/_paper_reproduction/paper_reproduction_manifest.tsv:/inventory/manifest.tsv:ro
+  compute:
+    <<: *app
+    network_mode: none
+    command: ["python","-u","-m","compute"]
+    volumes:
+      - pg_socket:/var/run/postgresql
+      - queue:/queue:ro
+      - ${BIOWEB_PROJECTS_ROOT:-/mnt/storage/projects}:/mnt/storage/projects:ro
+  worker:
+    <<: *app
+    command: ["python","-u","-m","worker"]
+    volumes:
+      - pg_socket:/var/run/postgresql
+      - queue:/queue:ro
+      - ${HOME}/.local/share/bioresearch/chat:/bridge:ro
+  frontend:
+    image: bioresearch-web:local
+    build: {context: ., dockerfile: docker/Dockerfile.frontend}
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      BIOWEB_TAIL_ORIGIN: ${BIOWEB_TAIL_ORIGIN:-}
+    mem_limit: 1g
+    cpus: 1
+  backup:
+    image: postgres:16-alpine
+    network_mode: none
+    restart: unless-stopped
+    user: "1000:1000"
+    depends_on:
+      pg: {condition: service_healthy}
+    entrypoint: ["/bin/sh","/backup.sh"]
+    volumes:
+      - pg_socket:/var/run/postgresql
+      - ${BIOWEB_PROJECTS_ROOT:-/mnt/storage/projects}:/projects:ro
+      - ${BIOWEB_BACKUP_ROOT:-/mnt/storage/projects/.bioresearch-backups}:/backups
+      - ./scripts/backup.sh:/backup.sh:ro
+    cpus: 0.5
+    mem_limit: 512m
+volumes:
+  db:
+  pg_socket:
+  queue:

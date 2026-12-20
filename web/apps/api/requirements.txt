@@ -1,0 +1,16 @@
+fastapi==0.139.0
+uvicorn==0.50.2
+pydantic==2.13.4
+python-multipart==0.0.32
+httpx2==2.5.0
+psycopg[binary]>=3.2,<4
+argon2-cffi>=23
+redis>=5,<8
+openpyxl>=3.1.5
+defusedxml>=0.7
+matplotlib>=3.9,<4
+python-docx>=1.1
+bibtexparser==1.4.3
+rispy>=0.9,<1
+pillow>=11
+email-validator>=2.2
